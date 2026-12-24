@@ -1,3 +1,4 @@
+
 # Imports
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
@@ -5,6 +6,16 @@ from PySide6.QtCore import QUrl
 from PySide6.QtCore import QObject
 from pathlib import Path
 import sys
+
+
+# Function that welcomes the user
+def welcome_user(name):
+    print("Welcome Back,", name)
+
+
+# Asks the user for their name
+player_name = input("Enter your name: ")
+
 
 # Creates the graphical application
 app = QGuiApplication([])
@@ -28,4 +39,8 @@ engine.load(qml_url)
 if not engine.rootObjects():
     sys.exit(-1)
 
+# Calls the welcome function using the entered name
+welcome_user(player_name)
+
+# Starts the application event loop
 sys.exit(app.exec())
