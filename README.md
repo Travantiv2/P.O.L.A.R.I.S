@@ -1,12 +1,23 @@
 # P.O.L.A.R.I.S.
 
-### Personal Operations for Learning, Analysis, Routines & Intelligent Scheduling
+### Personal Organizer for Learning, Activities, Routines, and Independent Scheduling
 
 **Navigate Your Potential.**
 
 ## About
 
 P.O.L.A.R.I.S. is a personal desktop application I'm developing with Python and Qt.
+
+P.O.L.A.R.I.S. is a personal organizer designed to give you full control over your time by keeping your study goals, daily habits, and day-to-day activities in one place.
+
+The name describes both what you organize and how you manage it:
+
+- **Learning:** Courses, study blocks, and skill-building.
+- **Activities:** One-off tasks, projects, and appointments.
+- **Routines:** Recurring daily or weekly habits.
+- **Independent Scheduling:** Decide how these parts fit into your day, at your own pace and on your own terms.
+
+Like the North Star, P.O.L.A.R.I.S. is intended to be a steady point of reference for what you're learning, doing, and building into a routine, helping you plan without feeling scattered.
 
 The idea is to create a place where users can manage their daily tasks, organize their schedules, keep track of personal goals, and monitor their progress over time.
 

@@ -8,6 +8,9 @@ This project is currently in early development. Version numbers will be introduc
 
 ## [Unreleased] - 2026-12-24
 
+### Changed
+- Updated the P.O.L.A.R.I.S. meaning to **Personal Organizer for Learning, Activities, Routines, and Independent Scheduling**, emphasizing ownership of your time across learning, activities, and routines.
+
 ### Added
 - Established the initial Python application launcher in `main.py`.
 - Created the initial QML interface in `qml/Main.qml`.
