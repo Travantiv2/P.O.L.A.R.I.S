@@ -8,4 +8,5 @@ ApplicationWindow {
     width: 1000
     height: 650
     color: "#080817"
+
 }
