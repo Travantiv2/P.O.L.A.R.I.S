@@ -6,13 +6,15 @@
 
 ## About
 
-P.O.L.A.R.I.S. is a personal desktop application I'm developing with Python.
+P.O.L.A.R.I.S. is a personal desktop application I'm developing with Python and Qt.
 
 The idea is to create a place where users can manage their daily tasks, organize their schedules, keep track of personal goals, and monitor their progress over time.
 
 I want P.O.L.A.R.I.S. to feel a little different from the typical productivity application. I'm taking inspiration from futuristic interfaces in *Sword Art Online*, *Solo Leveling*, and Marvel's E.D.I.T.H.
 
 Eventually, I'd like to build features such as personal statistics, achievements, experience points, intelligent scheduling, and an assistant that can help users stay organized.
+
+I also want the application to prioritize privacy, with personal information stored locally on the user's computer.
 
 For now, the focus is on building the application one step at a time and getting the fundamentals right.
 
@@ -27,6 +29,7 @@ Some of the things I plan to work on include:
 - **Progression:** Introduce experience points, levels, and achievements.
 - **Personal Analytics:** Review activity and identify patterns over time.
 - **Intelligent Assistance:** Eventually provide useful suggestions based on the user's schedule and progress.
+- **Custom Interface:** Build a futuristic desktop experience with animations, transitions, and interactive visual elements.
 
 These features will be introduced gradually as development continues.
 
@@ -36,14 +39,17 @@ One of the main goals is to keep P.O.L.A.R.I.S. local to the user's computer.
 
 Personal information should be stored locally rather than sent to a centralized server. I want users to have control over their information and how it is used.
 
+The core application should be usable without requiring paid services, subscriptions, or an internet connection.
+
 ## Technologies
 
-The initial development will use:
+The initial development uses:
 
-- Python
-- Tkinter
-- SQLite
-- Git and GitHub
+- **Python:** Application logic and functionality.
+- **PySide6:** Python bindings for the Qt framework.
+- **Qt Quick / QML:** Desktop interface, layouts, animations, and visual effects.
+- **SQLite:** Planned local database for storing user information.
+- **Git and GitHub:** Version control and project development.
 
 Additional technologies may be introduced as the project grows.
 
@@ -51,8 +57,11 @@ Additional technologies may be introduced as the project grows.
 
 I'm keeping the initial version simple and expanding it as I learn more.
 
-- [ ] Create the desktop application window.
-- [ ] Build the introductory screen.
+- [x] Set up the Python development environment.
+- [x] Install and configure PySide6.
+- [x] Create the initial QML interface file.
+- [ ] Build and launch the first desktop application window.
+- [ ] Develop the introductory screen.
 - [ ] Add a basic user onboarding process.
 - [ ] Create a simple dashboard.
 - [ ] Implement basic task management.
@@ -65,11 +74,13 @@ This list will change as the project develops.
 
 ## Current Status
 
-**Development Stage:** Planning / Initial Development
+**Development Stage:** Initial Development
 
-P.O.L.A.R.I.S. is currently in its early stages. The immediate goal is to build a working desktop application before moving on to more advanced features.
+P.O.L.A.R.I.S. is currently in its early development stages.
 
-I'm using this project to improve my Python skills and learn more about desktop application development, software design, and working with databases.
+The development environment is set up, PySide6 is installed, and the first QML window has been defined. The next step is connecting the Python application to the QML interface and getting the first window running.
+
+I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 
 More features will be added over time.
 
