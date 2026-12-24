@@ -29,7 +29,7 @@ Some of the things I plan to work on include:
 - **Progression:** Introduce experience points, levels, and achievements.
 - **Personal Analytics:** Review activity and identify patterns over time.
 - **Intelligent Assistance:** Eventually provide useful suggestions based on the user's schedule and progress.
-- **Custom Interface:** Build a futuristic desktop experience with animations, transitions, and interactive visual elements.
+- **Custom Interface:** Build a futuristic desktop experience with realistic generated space environments, animations, transitions, and interactive visual elements.
 
 These features will be introduced gradually as development continues.
 
@@ -60,7 +60,9 @@ I'm keeping the initial version simple and expanding it as I learn more.
 - [x] Set up the Python development environment.
 - [x] Install and configure PySide6.
 - [x] Create the initial QML interface file.
-- [ ] Build and launch the first desktop application window.
+- [x] Connect Python to the QML engine.
+- [x] Build and launch the first desktop application window.
+- [ ] Establish communication between Python and QML.
 - [ ] Develop the introductory screen.
 - [ ] Add a basic user onboarding process.
 - [ ] Create a simple dashboard.
@@ -76,9 +78,17 @@ This list will change as the project develops.
 
 **Development Stage:** Initial Development
 
-P.O.L.A.R.I.S. is currently in its early development stages.
+P.O.L.A.R.I.S. has successfully launched its first desktop application window using Python, PySide6, and Qt Quick / QML.
 
-The development environment is set up, PySide6 is installed, and the first QML window has been defined. The next step is connecting the Python application to the QML interface and getting the first window running.
+The initial application launcher is now configured to:
+
+- Create the graphical application.
+- Initialize the QML application engine.
+- Locate and load the main QML interface.
+- Check whether the interface loaded successfully.
+- Start the application's event loop.
+
+The next development milestone is establishing communication between Python and QML. This will allow the interface to interact with Python functionality as the application grows.
 
 I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 
