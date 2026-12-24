@@ -1,27 +1,17 @@
-
 # Imports
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtCore import QUrl
-from PySide6.QtCore import QObject
 from pathlib import Path
+from system_controller import system_controller
 import sys
-
-
-# Function that welcomes the user
-def welcome_user(name):
-    print("Welcome Back,", name)
-
-
-# Asks the user for their name
-player_name = input("Enter your name: ")
-
 
 # Creates the graphical application
 app = QGuiApplication([])
 
 # Creates the engine responsible for loading the QML interface
 engine = QQmlApplicationEngine()
+engine.rootContext().setContextProperty("systemController", system_controller)
 
 # Finds the main project directory
 project_folder = Path(__file__).parent
@@ -38,9 +28,6 @@ engine.load(qml_url)
 # Checks whether the QML interface failed to load
 if not engine.rootObjects():
     sys.exit(-1)
-
-# Calls the welcome function using the entered name
-welcome_user(player_name)
 
 # Starts the application event loop
 sys.exit(app.exec())
