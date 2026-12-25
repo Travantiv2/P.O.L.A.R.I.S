@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../components"
 
-// Persistent appearance, notification, voice, privacy, and about settings.
+// Persistent profile, planning, appearance, notification, and privacy settings.
 Item {
     id: root
 
@@ -12,62 +12,115 @@ Item {
     property bool lightTheme: false
     property string activeSection: "Appearance"
     property string feedback: ""
+    property bool feedbackError: false
     property var preferences: ({
-        notificationsEnabled: true,
-        soundEnabled: true,
-        voiceEnabled: false,
-        analyticsEnabled: false,
-        voiceSensitivity: 0.6
+        time_format: "12-hour",
+        date_format: "month_day_year",
+        first_day_of_week: "Monday",
+        notifications_enabled: true,
+        sound_enabled: true
+    })
+    property var profile: ({
+        display_name: "",
+        time_zone: "UTC"
     })
 
     signal accentColorSelected(string color)
     signal themeSelected(string mode)
 
-    // Load preferences saved from the previous session.
+    // Load persisted profile and settings values.
     function loadPreferences() {
-        var saved = JSON.parse(systemController.load_collection("preferences"))
-        if (saved !== null) {
-            root.preferences = saved
-            return
-        }
-        savePreferences()
+        root.preferences = JSON.parse(systemController.load_settings())
+        var savedProfile = JSON.parse(systemController.load_profile())
+        root.profile = savedProfile !== null
+                ? savedProfile
+                : ({
+                    display_name: "",
+                    time_zone: systemController.get_local_time_zone()
+                })
     }
 
-    // Store appearance and privacy preferences locally.
+    // Store settings as validated individual SQLite values.
     function savePreferences() {
         var values = {
-            themeMode: root.themeMode,
-            accentColor: root.accentColor,
-            notificationsEnabled: root.preferences.notificationsEnabled,
-            soundEnabled: root.preferences.soundEnabled,
-            voiceEnabled: root.preferences.voiceEnabled,
-            analyticsEnabled: root.preferences.analyticsEnabled,
-            voiceSensitivity: root.preferences.voiceSensitivity
+            theme_mode: root.themeMode,
+            accent_color: root.accentColor,
+            time_format: root.preferences.time_format,
+            date_format: root.preferences.date_format,
+            first_day_of_week: root.preferences.first_day_of_week,
+            notifications_enabled: root.preferences.notifications_enabled,
+            sound_enabled: root.preferences.sound_enabled
         }
-        if (!systemController.save_collection("preferences", JSON.stringify(values)))
-            feedback = "Couldn't save settings."
-        else
+        if (!systemController.save_settings(JSON.stringify(values))) {
+            feedback = "Settings could not be saved."
+            feedbackError = true
+        } else {
             feedback = "Settings saved locally."
+            feedbackError = false
+        }
+    }
+
+    function saveProfile() {
+        var name = profileNameInput.text.trim()
+        var timeZone = timeZoneInput.text.trim()
+        if (!systemController.update_profile(name, timeZone))
+            return
+        root.profile = { display_name: name, time_zone: timeZone }
+        feedback = "Profile saved locally."
+        feedbackError = false
+    }
+
+    function resetSettings() {
+        if (!systemController.reset_settings())
+            return
+        root.preferences = JSON.parse(systemController.load_settings())
+        root.themeSelected(root.preferences.theme_mode)
+        root.accentColorSelected(root.preferences.accent_color)
+        feedback = "Settings restored to defaults."
+        feedbackError = false
     }
 
     function setTheme(mode) {
         root.themeSelected(mode)
+        var changed = {}
+        for (const key in root.preferences)
+            changed[key] = root.preferences[key]
+        changed.theme_mode = mode
+        root.preferences = changed
         savePreferences()
     }
 
     function setAccent(color) {
         root.accentColorSelected(color)
+        var changed = {}
+        for (const key in root.preferences)
+            changed[key] = root.preferences[key]
+        changed.accent_color = color
+        root.preferences = changed
         savePreferences()
     }
 
     function updatePreference(name, value) {
-        var changed = root.preferences
+        var changed = {}
+        for (const key in root.preferences)
+            changed[key] = root.preferences[key]
         changed[name] = value
         root.preferences = changed
         savePreferences()
     }
 
     Component.onCompleted: loadPreferences()
+
+    Connections {
+        target: systemController
+        function onOperationFailed(message) {
+            root.feedback = message
+            root.feedbackError = true
+        }
+        function onProfileChanged() {
+            root.loadPreferences()
+        }
+    }
 
     // Settings navigation and section content.
     ColumnLayout {
@@ -102,9 +155,11 @@ Item {
 
                     Repeater {
                         model: [
+                            { title: "Profile", icon: "◉" },
                             { title: "Appearance", icon: "◐" },
+                            { title: "Planning", icon: "◷" },
                             { title: "Notifications", icon: "♧" },
-                            { title: "Voice & Audio", icon: "♫" },
+                            { title: "Assistant", icon: "✧" },
                             { title: "Privacy", icon: "◈" },
                             { title: "About", icon: "ⓘ" }
                         ]
@@ -148,7 +203,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: false
                         text: root.feedback
-                        color: root.feedback.indexOf("Couldn't") === 0 ? "#FF9AAB" : "#8192BA"
+                        color: root.feedbackError ? "#FF9AAB" : "#8192BA"
                         font.family: "Arial"
                         font.pixelSize: 9
                         wrapMode: Text.Wrap
@@ -160,10 +215,59 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 currentIndex:
-                    root.activeSection === "Appearance" ? 0 :
-                    root.activeSection === "Notifications" ? 1 :
-                    root.activeSection === "Voice & Audio" ? 2 :
-                    root.activeSection === "Privacy" ? 3 : 4
+                    root.activeSection === "Profile" ? 0 :
+                    root.activeSection === "Appearance" ? 1 :
+                    root.activeSection === "Planning" ? 2 :
+                    root.activeSection === "Notifications" ? 3 :
+                    root.activeSection === "Assistant" ? 4 :
+                    root.activeSection === "Privacy" ? 5 : 6
+
+                // Edit the single local profile and its detected time zone.
+                DashboardCard {
+                    title: "Local Profile"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 10
+                        Text {
+                            text: "Your profile stays on this device."
+                            color: "#AEB8D8"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                        }
+                        TextField {
+                            id: profileNameInput
+                            Layout.fillWidth: true
+                            text: root.profile.display_name
+                            placeholderText: "Display name"
+                            maximumLength: 64
+                            color: "#E7EBFF"
+                            background: Rectangle {
+                                radius: 7
+                                color: "#080D21"
+                                border.color: profileNameInput.activeFocus ? root.accentColor : "#29376B"
+                            }
+                        }
+                        TextField {
+                            id: timeZoneInput
+                            Layout.fillWidth: true
+                            text: root.profile.time_zone
+                            placeholderText: "Time zone, e.g. America/New_York"
+                            color: "#E7EBFF"
+                            background: Rectangle {
+                                radius: 7
+                                color: "#080D21"
+                                border.color: timeZoneInput.activeFocus ? root.accentColor : "#29376B"
+                            }
+                        }
+                        PolarisButton {
+                            Layout.fillWidth: true
+                            text: "Save Profile"
+                            accentColor: root.accentColor
+                            onClicked: saveProfile()
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
 
                 // Appearance controls with an emblem preview.
                 Item {
@@ -296,6 +400,76 @@ Item {
                     }
                 }
 
+                // Calendar display defaults and user's preferred week start.
+                DashboardCard {
+                    title: "Planning Defaults"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 10
+                        Text {
+                            text: "Choose how dates and times appear throughout your schedule."
+                            color: "#AEB8D8"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            text: "Time format"
+                            color: "#E1E7FF"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                        }
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            model: ["12-hour", "24-hour"]
+                            currentIndex: model.indexOf(root.preferences.time_format)
+                            onActivated: function(index) {
+                                updatePreference("time_format", model[index])
+                            }
+                        }
+                        Text {
+                            text: "Date format"
+                            color: "#E1E7FF"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                        }
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            model: ["month_day_year", "day_month_year", "year_month_day"]
+                            currentIndex: model.indexOf(root.preferences.date_format)
+                            onActivated: function(index) {
+                                updatePreference("date_format", model[index])
+                            }
+                        }
+                        Text {
+                            text: "First day of the week"
+                            color: "#E1E7FF"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                        }
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            model: [
+                                "Monday", "Tuesday", "Wednesday", "Thursday",
+                                "Friday", "Saturday", "Sunday"
+                            ]
+                            currentIndex: model.indexOf(root.preferences.first_day_of_week)
+                            onActivated: function(index) {
+                                updatePreference("first_day_of_week", model[index])
+                            }
+                        }
+                        PolarisButton {
+                            Layout.fillWidth: true
+                            outlined: true
+                            text: "Restore Default Settings"
+                            accentColor: root.accentColor
+                            onClicked: resetSettings()
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+                }
+
                 // Notification preferences.
                 DashboardCard {
                     title: "Notifications"
@@ -320,8 +494,8 @@ Item {
                                 Layout.fillWidth: true
                             }
                             Switch {
-                                checked: root.preferences.notificationsEnabled
-                                onToggled: updatePreference("notificationsEnabled", checked)
+                                checked: root.preferences.notifications_enabled
+                                onToggled: updatePreference("notifications_enabled", checked)
                             }
                         }
                         RowLayout {
@@ -335,58 +509,27 @@ Item {
                                 Layout.fillWidth: true
                             }
                             Switch {
-                                checked: root.preferences.soundEnabled
-                                onToggled: updatePreference("soundEnabled", checked)
+                                checked: root.preferences.sound_enabled
+                                onToggled: updatePreference("sound_enabled", checked)
                             }
                         }
                         Item { Layout.fillHeight: true }
                     }
                 }
 
-                // Voice preferences remain local and can be changed at any time.
+                // Assistant controls are introduced only after organizer readiness.
                 DashboardCard {
-                    title: "Voice & Audio"
+                    title: "Assistant Integration"
                     ColumnLayout {
                         anchors.fill: parent
-                        spacing: 10
+                        spacing: 8
                         Text {
-                            text: "Voice capture is not connected yet. These preferences are saved for the future assistant."
+                            text: "P.O.L.A.R.I.S. is being built as a complete local organizer first. Assistant models, voice, and memory will be added as a separate phase."
                             color: "#AEB8D8"
                             font.family: "Arial"
                             font.pixelSize: 10
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
-                            Layout.fillHeight: false
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: false
-                            Text {
-                                text: "Enable voice interface"
-                                color: "#E1E7FF"
-                                font.family: "Arial"
-                                font.pixelSize: 11
-                                Layout.fillWidth: true
-                            }
-                            Switch {
-                                checked: root.preferences.voiceEnabled
-                                onToggled: updatePreference("voiceEnabled", checked)
-                            }
-                        }
-                        Text {
-                            text: "Input sensitivity"
-                            color: "#C9D3F0"
-                            font.family: "Arial"
-                            font.pixelSize: 10
-                            Layout.fillHeight: false
-                        }
-                        Slider {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: false
-                            from: 0
-                            to: 1
-                            value: root.preferences.voiceSensitivity
-                            onMoved: updatePreference("voiceSensitivity", value)
                         }
                         Item { Layout.fillHeight: true }
                     }
@@ -399,14 +542,14 @@ Item {
                         anchors.fill: parent
                         spacing: 9
                         Text {
-                            text: "Your organizer data is stored locally on this device."
+                            text: "Your organizer data is stored locally on this device at:"
                             color: "#E1E7FF"
                             font.family: "Arial"
                             font.pixelSize: 11
                             Layout.fillHeight: false
                         }
                         Text {
-                            text: "No account or cloud service is required. Optional diagnostics remain off unless you enable them."
+                            text: systemController.dataDirectory
                             color: "#AEB8D8"
                             font.family: "Arial"
                             font.pixelSize: 10
@@ -414,20 +557,13 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: false
                         }
-                        RowLayout {
+                        Text {
+                            text: "No account, cloud service, or diagnostic upload is required."
+                            color: "#AEB8D8"
+                            font.family: "Arial"
+                            font.pixelSize: 10
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
-                            Layout.fillHeight: false
-                            Text {
-                                text: "Share anonymous diagnostics"
-                                color: "#E1E7FF"
-                                font.family: "Arial"
-                                font.pixelSize: 11
-                                Layout.fillWidth: true
-                            }
-                            Switch {
-                                checked: root.preferences.analyticsEnabled
-                                onToggled: updatePreference("analyticsEnabled", checked)
-                            }
                         }
                         Item { Layout.fillHeight: true }
                     }

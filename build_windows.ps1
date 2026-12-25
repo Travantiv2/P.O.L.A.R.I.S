@@ -27,6 +27,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $projectRoot "main.py") -Destination $stagingDirectory
     Copy-Item -LiteralPath (Join-Path $projectRoot "database.py") -Destination $stagingDirectory
     Copy-Item -LiteralPath (Join-Path $projectRoot "system_controller.py") -Destination $stagingDirectory
+    Copy-Item -LiteralPath (Join-Path $projectRoot "services") -Destination $stagingDirectory -Recurse
     Copy-Item -LiteralPath (Join-Path $projectRoot "pysidedeploy.spec") -Destination $stagingDirectory
     Copy-Item -LiteralPath (Join-Path $projectRoot "qml") -Destination $stagingDirectory -Recurse
     Copy-Item -LiteralPath (Join-Path $projectRoot "assets") -Destination $stagingDirectory -Recurse

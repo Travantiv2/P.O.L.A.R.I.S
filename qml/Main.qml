@@ -15,6 +15,8 @@ ApplicationWindow {
     property string accentColor: "#7547E8"
     property string themeMode: "Dark"
     property bool lightTheme: themeMode === "Light"
+                               || (themeMode === "Auto" && osPalette.window.hslLightness > 0.5)
+    property bool onboardingRequired: false
 
     visible: true
     title: "P.O.L.A.R.I.S"
@@ -23,6 +25,10 @@ ApplicationWindow {
     minimumWidth: 800
     minimumHeight: 530
     color: lightTheme ? "#E9EDFF" : "#030615"
+
+    SystemPalette {
+        id: osPalette
+    }
 
     // GLOBAL COSMIC BACKGROUND
 
@@ -255,14 +261,35 @@ ApplicationWindow {
         }
     }
 
-    // Restore the saved visual preferences when the application starts.
+    // Load persisted appearance and require the first-run local profile if absent.
     Component.onCompleted: {
-        var savedPreferences = JSON.parse(systemController.load_collection("preferences"))
-        if (savedPreferences !== null) {
-            if (savedPreferences.themeMode)
-                themeMode = String(savedPreferences.themeMode)
-            if (savedPreferences.accentColor)
-                accentColor = String(savedPreferences.accentColor)
+        var savedSettings = JSON.parse(systemController.load_settings())
+        themeMode = String(savedSettings.theme_mode)
+        accentColor = String(savedSettings.accent_color)
+        onboardingRequired = JSON.parse(systemController.load_profile()) === null
+    }
+
+    Connections {
+        target: systemController
+        function onOperationFailed(message) {
+            onboardingPage.errorText = message
+        }
+    }
+
+    OnboardingPage {
+        id: onboardingPage
+        anchors.fill: parent
+        z: 1000
+        visible: appWindow.onboardingRequired
+        accentColor: appWindow.accentColor
+        detectedTimeZone: systemController.get_local_time_zone()
+        onCompleted: function(displayName, timeZone, selectedTheme, selectedAccent) {
+            if (!systemController.complete_onboarding(
+                        displayName, timeZone, selectedTheme, selectedAccent))
+                return
+            appWindow.themeMode = selectedTheme
+            appWindow.accentColor = selectedAccent
+            appWindow.onboardingRequired = false
         }
     }
 

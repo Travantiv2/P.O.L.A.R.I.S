@@ -109,22 +109,33 @@ features it protects.
 
 ## Current baseline
 
-- Batch 0 has been recorded in this roadmap and its no-migration decision is
-  explicit.
-- The dedicated relational schema and connection layer are implemented and
-  tested; the source QML app loads, runs, shuts down, and leaves a clean
-  integrity check in a temporary local-data directory.
+- Batch 0 is recorded, including the product direction, measurable exit
+  criteria, and explicit no-import/no-migration decision.
+- Batch 1 has a normalized initial relational schema, connection lifecycle,
+  constraints, indexes, nested transactions, and focused integrity tests.
+  Packaging and clean-launch checks remain before this batch is complete.
+- Batch 2 has first-run local profile onboarding, profile/time-zone handling,
+  appearance and planning settings, reset behavior, and error feedback.
+  Shared-shell/accessibility checks and cutover of remaining pages are still
+  outstanding.
+- Batch 3 has a relational activity service and service-backed Activities
+  page with validated CRUD/lifecycle actions, search, filters, duplication,
+  and accessible history records. Projects/subtasks, tags, friendly date/time
+  entry, and sort controls remain outstanding.
+- The full Python test suite currently passes (20 tests). The source QML shell
+  was smoke-loaded with an isolated temporary database; onboarding state,
+  profile/settings persistence, activity persistence, and
+  `PRAGMA integrity_check` were verified.
 - The previous `%LOCALAPPDATA%\\POLARIS\\polaris.db` is untouched and not read.
-- The application has a Python/PySide6/QML shell and seven page files.
-- The current SQLite controller stores whole page collections as JSON text;
-  that is temporary cutover scaffolding, not the target relational design, and
-  must be removed after the affected pages move to their feature services.
-- QML pages still call generic `load_collection`/`save_collection` methods.
-- Existing modified files are local work and must be integrated, not reverted.
-- The packaged standalone bundle exists; it must be rebuilt and retested after
-  architectural or QML changes.
-- The initial storage tests cover only compact collection persistence and input
-  rejection. Feature and relational repository coverage remains to be added.
+- The generic collection table/API remains temporary cutover scaffolding for
+  pages not yet moved to feature services. Activity and preference data have
+  been removed from that API; the remaining page cutovers must remove the
+  scaffolding entirely.
+- The packaged standalone bundle has not been rebuilt after the profile,
+  settings, and activity changes; the EXE launch requirement remains open.
+- `pyside6-qmllint` completes without errors for the updated shell and pages,
+  but reports QML warnings (including unqualified accesses) that remain to be
+  addressed as UI quality work.
 
 ## Completion rule
 

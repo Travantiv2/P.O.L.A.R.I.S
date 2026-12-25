@@ -74,8 +74,14 @@ P.O.L.A.R.I.S/
 ├── build_windows.ps1
 ├── pysidedeploy.spec
 ├── tests/
+│   ├── test_activity_service.py
 │   ├── test_database.py
+│   ├── test_settings_service.py
 │   └── test_system_controller.py
+├── services/
+│   ├── __init__.py
+│   ├── activity_service.py
+│   └── settings_service.py
 ├── qml/
 │   ├── Main.qml
 │   ├── components/
@@ -105,6 +111,7 @@ P.O.L.A.R.I.S/
 │       ├── HomePage.qml
 │       ├── InsightsPage.qml
 │       ├── LearningPage.qml
+│       ├── OnboardingPage.qml
 │       ├── RoutinesPage.qml
 │       ├── SchedulingPage.qml
 │       └── SettingsPage.qml
@@ -114,7 +121,7 @@ P.O.L.A.R.I.S/
 └── requirements.txt
 ```
 
-`main.py` starts the Qt application and loads the main QML window. `database.py` owns the initial relational SQLite schema, connection settings, and transaction boundary. `system_controller.py` currently exposes the existing page persistence while feature services are being implemented. On Windows, the new clean-start database is stored at `%LOCALAPPDATA%\POLARIS\polaris-organizer.db`; the previous development database is not imported. The QML components contain reusable interface elements, while each page has its own file.
+`main.py` starts the Qt application and loads the main QML window. `database.py` owns the initial relational SQLite schema, connection settings, and transaction boundary. `services/` contains typed profile/settings and activity services exposed through `system_controller.py`. The generic collection store remains only for organizer pages that have not yet been cut over; activity and preference data no longer use it. On Windows, the clean-start database is stored at `%LOCALAPPDATA%\POLARIS\polaris-organizer.db`; previous development databases are neither read nor imported, and no migration path is provided. The QML components contain reusable interface elements, while each page has its own file.
 
 ## Running and building for Windows
 
@@ -143,8 +150,8 @@ I'm keeping the initial version simple and expanding it as I learn more.
 - [x] Connect Python to the QML engine.
 - [x] Build and launch the first desktop application window.
 - [x] Establish communication between Python and QML.
-- [ ] Develop the introductory screen.
-- [ ] Add a basic user onboarding process.
+- [x] Develop the introductory screen.
+- [x] Add a basic user onboarding process.
 - [x] Create the primary application pages and dashboard shell.
 - [x] Add local SQLite persistence for current application data.
 - [x] Configure Windows executable packaging.
@@ -157,19 +164,26 @@ This list will change as the project develops.
 
 ## Current Status
 
-**Development Stage:** Interface Development and Application Architecture
+**Development Stage:** Local-first foundation and organizer workflow cutover
 
-P.O.L.A.R.I.S has a working Python, PySide6, and Qt Quick / QML desktop application with primary organizer pages, local SQLite persistence, and configured Windows executable packaging.
+Implemented and verified so far:
 
-The initial application launcher is now configured to:
+- Fresh local SQLite database with the initial relational schema, transaction
+  handling, integrity checks, and no import or migration of prior data.
+- First-run local profile onboarding, profile/time-zone handling, appearance
+  preferences, and settings reset.
+- Activity service and page backed by individual relational records, with
+  create/edit, completion, archive/restore, duplicate, delete, filtering, and
+  search workflows.
+- Focused Python tests and an offscreen QML startup smoke test.
 
-- Create the graphical application.
-- Initialize the QML application engine.
-- Locate and load the main QML interface.
-- Check whether the interface loaded successfully.
-- Start the application's event loop.
-
-The next milestone is building out reliable organizer workflows on top of the local database, then expanding into onboarding, progression, and assistant features.
+The checklist is being completed in batches tracked in [ROADMAP.md](ROADMAP.md).
+The database foundation, profile/settings, and activity work are still in
+progress: activity projects, tags, friendly date/time entry, and sort controls
+are not complete, and other organizer pages still use temporary collection storage.
+That storage will be removed as those pages cut over. The standalone Windows
+bundle must be rebuilt and tested after these source changes; do not treat the
+existing executable as current.
 
 I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 

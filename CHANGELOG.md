@@ -18,6 +18,11 @@ This project is currently in early development. Version numbers will be introduc
 - Added compact local SQLite collection storage for a clean development database.
 - Added a PySide6 deployment configuration for a Windows standalone executable bundle.
 - Added focused tests for collection validation and compact SQLite persistence.
+- Added local profile and settings services, first-run onboarding, and a
+  settings experience backed by individual SQLite values.
+- Added a relational activity service with validation, filtering/search,
+  lifecycle actions, activity-history recording, and a user-facing history view.
+- Added focused profile/settings, activity-service, and controller tests.
 
 ### Changed
 - Updated the Windows build staging to include the dedicated database module.
@@ -26,6 +31,11 @@ This project is currently in early development. Version numbers will be introduc
 - Removed sample organizer records so a new profile starts with empty, user-owned data.
 - Updated the product direction to combine a capable assistant feel, immersive futuristic interfaces, and game-like progression.
 - Updated the README with local data location, executable build instructions, and current development status.
+- Replaced the activity page's collection persistence with the activity service,
+  and removed activities and preferences from the generic collection API.
+- Updated the Windows build staging and deployment configuration for the
+  service package and onboarding page. The executable has not yet been rebuilt
+  from this work.
 
 ## [Unreleased] - 2026-12-24
 
