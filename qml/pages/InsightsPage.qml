@@ -17,9 +17,13 @@ Item {
     signal pageSelected(string page)
 
     function refreshInsights() {
-        var activities = JSON.parse(systemController.load_collection("activities")) || []
+        var savedActivities = systemController.list_activities()
+        var savedCourses = systemController.list_courses()
+        if (savedActivities.length === 0 || savedCourses.length === 0)
+            return
+        var activities = JSON.parse(savedActivities) || []
         var routines = JSON.parse(systemController.load_collection("routines")) || []
-        var courses = JSON.parse(systemController.load_collection("courses")) || []
+        var courses = JSON.parse(savedCourses) || []
         var events = JSON.parse(systemController.load_collection("events")) || []
         var today = new Date()
         var todayKey = today.getFullYear() + "-"
@@ -29,7 +33,7 @@ Item {
         completedActivities = 0
         totalActivities = activities.length
         for (var i = 0; i < activities.length; ++i) {
-            if (activities[i].completed)
+            if (activities[i].status === "completed")
                 completedActivities++
         }
 
@@ -42,7 +46,7 @@ Item {
         completedCourses = 0
         totalCourses = courses.length
         for (var k = 0; k < courses.length; ++k) {
-            if (courses[k].completed)
+            if (courses[k].status === "completed")
                 completedCourses++
         }
 
@@ -57,6 +61,16 @@ Item {
     onVisibleChanged: {
         if (visible)
             refreshInsights()
+    }
+
+    Connections {
+        target: systemController
+        function onActivitiesChanged() {
+            root.refreshInsights()
+        }
+        function onLearningChanged() {
+            root.refreshInsights()
+        }
     }
 
     ColumnLayout {

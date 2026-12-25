@@ -76,12 +76,14 @@ P.O.L.A.R.I.S/
 ├── tests/
 │   ├── test_activity_service.py
 │   ├── test_database.py
+│   ├── test_learning_service.py
 │   ├── test_project_service.py
 │   ├── test_settings_service.py
 │   └── test_system_controller.py
 ├── services/
 │   ├── __init__.py
 │   ├── activity_service.py
+│   ├── learning_service.py
 │   ├── project_service.py
 │   └── settings_service.py
 ├── qml/
@@ -123,7 +125,7 @@ P.O.L.A.R.I.S/
 └── requirements.txt
 ```
 
-`main.py` starts the Qt application and loads the main QML window. `database.py` owns the initial relational SQLite schema, connection settings, and transaction boundary. `services/` contains typed profile/settings, project, and activity services exposed through `system_controller.py`. The generic collection store remains only for organizer pages that have not yet been cut over; activities, preferences, and projects no longer use it. On Windows, the clean-start database is stored at `%LOCALAPPDATA%\POLARIS\polaris-organizer.db`; previous development databases are neither read nor imported, and no migration path is provided. The QML components contain reusable interface elements, while each page has its own file.
+`main.py` starts the Qt application and loads the main QML window. `database.py` owns the initial relational SQLite schema, connection settings, and transaction boundary. `services/` contains typed profile/settings, project, activity, and learning services exposed through `system_controller.py`. The generic collection store remains only for routines and events that have not yet been cut over; activities, preferences, projects, subjects, and courses use relational services. On Windows, the clean-start database is stored at `%LOCALAPPDATA%\POLARIS\polaris-organizer.db`; previous development databases are neither read nor imported, and no migration path is provided. The QML components contain reusable interface elements, while each page has its own file.
 
 ## Running and building for Windows
 
@@ -186,15 +188,20 @@ Implemented and verified so far:
 - Human-readable activity date/time entry in the selected date/time format and
   profile time zone. Dates persist as UTC, and ambiguous or nonexistent
   daylight-saving transition times are rejected with an actionable error.
+- Relational learning subjects and courses with validation, status/progress,
+  archive/restore, history, subject selection, and safeguards that preserve
+  courses linked to lessons, goals, or study sessions.
 - Focused Python tests and an offscreen QML startup smoke test.
 
 The checklist is being completed in batches tracked in [ROADMAP.md](ROADMAP.md).
-The database foundation, profile/settings, and activity work are still in
-progress; other organizer pages still use temporary collection storage, which
-will be removed as those pages cut over. A temporary standalone EXE built from
-current sources launched and created an integrity-checked SQLite database; the
-existing bundle was deliberately left untouched and must be refreshed for
-release.
+By strict batch count, 2 of 17 roadmap batches are complete; the learning batch
+is underway. A rough roadmap-weighted estimate is about 20% overall, not an
+exact completed-checkbox percentage because the checklist does not track
+completion and roadmap batches differ in size. The generic collection store is
+now limited to routines and events pending their cutover. A temporary
+standalone EXE built from earlier current sources launched and created an
+integrity-checked SQLite database; the existing bundle was deliberately left
+untouched and must be refreshed for release.
 
 I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 

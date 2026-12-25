@@ -201,6 +201,55 @@ class SystemControllerStorageTests(unittest.TestCase):
             finally:
                 controller.close()
 
+    def test_learning_slots_use_relational_storage_and_remove_course_collection(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            controller = SystemController(
+                database_file=Path(temporary_directory) / "polaris.db"
+            )
+            failures = []
+            controller.operationFailed.connect(failures.append)
+            try:
+                subject_id = controller.create_learning_subject("Science", "")
+                self.assertTrue(subject_id)
+                course_id = controller.create_course(
+                    subject_id,
+                    "Astronomy",
+                    "Explore the night sky.",
+                    "https://example.com/astronomy",
+                )
+                self.assertTrue(course_id)
+                self.assertTrue(
+                    controller.update_learning_subject(
+                        subject_id, "Science and Space", "Updated description"
+                    )
+                )
+                self.assertTrue(
+                    controller.update_course(
+                        course_id,
+                        subject_id,
+                        "Astronomy Foundations",
+                        "Updated course description",
+                        "https://example.com/astronomy-basics",
+                        "in_progress",
+                        35,
+                    )
+                )
+                subjects = json.loads(controller.list_learning_subjects(False))
+                self.assertEqual(subjects[0]["name"], "Science and Space")
+                courses = json.loads(controller.list_courses())
+                self.assertEqual(courses[0]["title"], "Astronomy Foundations")
+                self.assertEqual(courses[0]["progress_percent"], 35)
+                self.assertTrue(controller.set_course_status(course_id, "completed"))
+                self.assertEqual(
+                    json.loads(controller.list_courses())[0]["progress_percent"], 100
+                )
+                self.assertFalse(controller.save_collection("courses", "[]"))
+                self.assertEqual(controller.load_collection("courses"), "null")
+                self.assertFalse(controller.create_learning_subject(" ", ""))
+                self.assertIn("subject name", failures[-1])
+            finally:
+                controller.close()
+
     def test_profile_and_settings_slots_use_the_structured_services(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             database_file = Path(temporary_directory) / "POLARIS" / "polaris-organizer.db"

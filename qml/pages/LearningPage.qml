@@ -12,29 +12,120 @@ Item {
     property string selectedTab: "Overview"
     property string feedback: ""
     property bool feedbackError: false
+    property string editingCourseId: ""
+    property string editingCourseStatus: "not_started"
+    property int editingCourseProgress: 0
     property string editingProjectId: ""
+    property string editingSubjectId: ""
+    property string selectedSubjectId: ""
+    property var activeSubjectNames: []
 
     ListModel { id: courseModel }
     ListModel { id: projectModel }
+    ListModel { id: subjectModel }
+    ListModel { id: activeSubjectModel }
 
-    // Load the user's saved learning records.
-    function loadCourses() {
-        var saved = JSON.parse(systemController.load_collection("courses"))
-        if (saved === null)
+    function loadLearningRecords() {
+        var savedSubjects = systemController.list_learning_subjects(true)
+        var savedCourses = systemController.list_courses()
+        if (savedSubjects.length === 0 || savedCourses.length === 0)
             return
-        for (var i = 0; i < saved.length; ++i)
-            courseModel.append(saved[i])
+
+        var selectedId = selectedSubjectId
+        var subjects = JSON.parse(savedSubjects)
+        var courses = JSON.parse(savedCourses)
+        subjectModel.clear()
+        activeSubjectModel.clear()
+        var activeNames = []
+        for (var i = 0; i < subjects.length; ++i) {
+            var subject = {
+                recordId: String(subjects[i].id),
+                name: String(subjects[i].name),
+                description: String(subjects[i].description),
+                status: String(subjects[i].status),
+                courseCount: Number(subjects[i].course_count)
+            }
+            subjectModel.append(subject)
+            if (subject.status === "active") {
+                activeSubjectModel.append(subject)
+                activeNames.push(subject.name)
+            }
+        }
+        activeSubjectNames = activeNames
+
+        var selectedIndex = -1
+        for (var j = 0; j < activeSubjectModel.count; ++j) {
+            if (activeSubjectModel.get(j).recordId === selectedId)
+                selectedIndex = j
+        }
+        if (selectedIndex < 0 && activeSubjectModel.count > 0)
+            selectedIndex = 0
+        selectedSubjectId = selectedIndex < 0
+                ? "" : activeSubjectModel.get(selectedIndex).recordId
+        subjectPicker.currentIndex = selectedIndex
+
+        courseModel.clear()
+        for (var k = 0; k < courses.length; ++k) {
+            courseModel.append({
+                recordId: String(courses[k].id),
+                subjectId: String(courses[k].subject_id),
+                subjectName: String(courses[k].subject_name),
+                title: String(courses[k].title),
+                description: String(courses[k].description),
+                resourceUrl: String(courses[k].resource_url),
+                status: String(courses[k].status),
+                progress: Number(courses[k].progress_percent)
+            })
+        }
     }
 
-    function saveCourses() {
-        var rows = []
-        for (var i = 0; i < courseModel.count; ++i)
-            rows.push(courseModel.get(i))
-        if (!systemController.save_collection("courses", JSON.stringify(rows))) {
-            feedback = "Couldn't save course progress."
-            feedbackError = true
-        } else {
-            feedbackError = false
+    Dialog {
+        id: deleteCourseConfirmation
+        property string courseId: ""
+        property string courseTitle: ""
+        anchors.centerIn: Overlay.overlay
+        width: 420
+        modal: true
+        title: "Delete Course?"
+        standardButtons: Dialog.Yes | Dialog.No
+        contentItem: Text {
+            text: "Delete \"" + deleteCourseConfirmation.courseTitle
+                  + "\"? Courses with lessons, goals, or study sessions must be archived."
+            color: "#DCE4FF"
+            wrapMode: Text.Wrap
+            width: 360
+        }
+        onAccepted: {
+            if (systemController.delete_course(courseId)) {
+                root.feedback = "Course deleted."
+                root.feedbackError = false
+            }
+        }
+    }
+
+    Dialog {
+        id: deleteSubjectConfirmation
+        property string subjectId: ""
+        property string subjectName: ""
+        anchors.centerIn: Overlay.overlay
+        width: 420
+        modal: true
+        title: "Delete Subject?"
+        standardButtons: Dialog.Yes | Dialog.No
+        contentItem: Text {
+            text: "Delete \"" + deleteSubjectConfirmation.subjectName
+                  + "\"? Subjects with linked learning records must be archived."
+            color: "#DCE4FF"
+            wrapMode: Text.Wrap
+            width: 360
+        }
+        onAccepted: {
+            if (systemController.delete_learning_subject(subjectId)) {
+                if (root.editingSubjectId === subjectId)
+                    root.cancelSubjectEdit()
+                root.feedback = "Subject deleted."
+                root.feedbackError = false
+            }
         }
     }
 
@@ -57,7 +148,7 @@ Item {
     function completedCourses() {
         var completed = 0
         for (var i = 0; i < courseModel.count; ++i) {
-            if (courseModel.get(i).completed)
+            if (courseModel.get(i).status === "completed")
                 completed++
         }
         return completed
@@ -79,11 +170,286 @@ Item {
             feedbackError = true
             return
         }
-        courseModel.append({ recordId: Date.now(), title: title, completed: false, progress: 0 })
-        saveCourses()
+        if (selectedSubjectId.length === 0) {
+            feedback = "Create or select an active subject first."
+            feedbackError = true
+            return
+        }
+        var wasEditing = editingCourseId.length > 0
+        var saved
+        if (wasEditing) {
+            saved = systemController.update_course(
+                        editingCourseId, selectedSubjectId, title,
+                        courseDescription.text.trim(), courseResource.text.trim(),
+                        editingCourseStatus, editingCourseProgress)
+        } else {
+            var courseId = systemController.create_course(
+                        selectedSubjectId, title, courseDescription.text.trim(),
+                        courseResource.text.trim())
+            saved = courseId.length > 0
+        }
+        if (!saved)
+            return
+        editingCourseId = ""
         courseName.clear()
-        feedback = "Course added."
+        courseDescription.clear()
+        courseResource.clear()
+        feedback = wasEditing ? "Course updated." : "Course added."
         feedbackError = false
+        loadLearningRecords()
+    }
+
+    function editCourse(courseId) {
+        for (var i = 0; i < courseModel.count; ++i) {
+            var course = courseModel.get(i)
+            if (course.recordId !== courseId)
+                continue
+            var subjectIndex = -1
+            for (var j = 0; j < activeSubjectModel.count; ++j) {
+                if (activeSubjectModel.get(j).recordId === course.subjectId)
+                    subjectIndex = j
+            }
+            if (subjectIndex < 0) {
+                feedback = "Restore the course's subject before editing it."
+                feedbackError = true
+                return
+            }
+            editingCourseId = courseId
+            editingCourseStatus = course.status
+            editingCourseProgress = course.progress
+            selectedSubjectId = course.subjectId
+            subjectPicker.currentIndex = subjectIndex
+            courseName.text = course.title
+            courseDescription.text = course.description
+            courseResource.text = course.resourceUrl
+            return
+        }
+    }
+
+    function cancelCourseEdit() {
+        editingCourseId = ""
+        courseName.clear()
+        courseDescription.clear()
+        courseResource.clear()
+    }
+
+    function saveSubject() {
+        var name = subjectName.text.trim()
+        if (name.length === 0) {
+            feedback = "Enter a subject name first."
+            feedbackError = true
+            return
+        }
+        var wasEditing = editingSubjectId.length > 0
+        var createdSubjectId = ""
+        var saved
+        if (wasEditing) {
+            saved = systemController.update_learning_subject(
+                        editingSubjectId, name, subjectDescription.text.trim())
+        } else {
+            createdSubjectId = systemController.create_learning_subject(
+                        name, subjectDescription.text.trim())
+            saved = createdSubjectId.length > 0
+        }
+        if (!saved)
+            return
+        editingSubjectId = ""
+        subjectName.clear()
+        subjectDescription.clear()
+        feedback = wasEditing ? "Subject updated." : "Subject added."
+        feedbackError = false
+        if (createdSubjectId.length > 0)
+            selectedSubjectId = createdSubjectId
+        loadLearningRecords()
+    }
+
+    function saveCourseProgress(courseId, subjectId, title, description,
+                                resourceUrl, status, progress) {
+        var saved = systemController.update_course(
+                    courseId, subjectId, title, description, resourceUrl,
+                    status, progress)
+        if (!saved) {
+            root.loadLearningRecords()
+        } else if (editingCourseId === courseId) {
+            editingCourseProgress = status === "completed" ? 100 : progress
+        }
+    }
+
+    function editSubject(subjectId) {
+        for (var i = 0; i < subjectModel.count; ++i) {
+            var subject = subjectModel.get(i)
+            if (subject.recordId !== subjectId)
+                continue
+            editingSubjectId = subjectId
+            subjectName.text = subject.name
+            subjectDescription.text = subject.description
+            return
+        }
+    }
+
+    // Subject organization and lifecycle controls.
+    Item {
+        RowLayout {
+            anchors.fill: parent
+            spacing: 12
+
+            DashboardCard {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 2
+                title: "Learning Subjects"
+
+                ListView {
+                    id: subjectList
+                    anchors.fill: parent
+                    model: subjectModel
+                    clip: true
+                    spacing: 4
+
+                    delegate: RowLayout {
+                        required property string recordId
+                        required property string name
+                        required property string description
+                        required property string status
+                        required property int courseCount
+                        width: subjectList.width
+                        height: 44
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Text {
+                                text: name + (status === "archived" ? " · Archived" : "")
+                                color: status === "active" ? "#E1E7FF" : "#8792B0"
+                                font.family: "Arial"
+                                font.pixelSize: 11
+                            }
+                            Text {
+                                text: courseCount + (courseCount === 1
+                                      ? " course" : " courses")
+                                color: "#9EABD0"
+                                font.family: "Arial"
+                                font.pixelSize: 9
+                            }
+                        }
+                        ToolButton {
+                            text: "✎"
+                            Accessible.name: "Edit subject " + name
+                            onClicked: root.editSubject(recordId)
+                        }
+                        ToolButton {
+                            text: status === "active" ? "↓" : "↑"
+                            Accessible.name: status === "active"
+                                            ? "Archive subject " + name
+                                            : "Restore subject " + name
+                            onClicked: systemController.set_learning_subject_archived(
+                                           recordId, status === "active")
+                        }
+                        ToolButton {
+                            text: "×"
+                            Accessible.name: "Delete subject " + name
+                            onClicked: root.requestSubjectDelete(recordId, name)
+                        }
+                    }
+                }
+            }
+
+            DashboardCard {
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 230
+                Layout.fillHeight: true
+                title: root.editingSubjectId.length > 0
+                       ? "Edit Subject" : "New Subject"
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 10
+                    TextField {
+                        id: subjectName
+                        Layout.fillWidth: true
+                        placeholderText: "Subject name"
+                        color: "#E7EBFF"
+                        background: Rectangle {
+                            radius: 7
+                            color: "#080D21"
+                            border.color: "#29376B"
+                        }
+                    }
+                    TextArea {
+                        id: subjectDescription
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 90
+                        placeholderText: "Description (optional)"
+                        color: "#E7EBFF"
+                        wrapMode: TextArea.Wrap
+                        background: Rectangle {
+                            radius: 7
+                            color: "#080D21"
+                            border.color: subjectDescription.activeFocus
+                                           ? root.accentColor : "#29376B"
+                        }
+                    }
+                    PolarisButton {
+                        Layout.fillWidth: true
+                        text: root.editingSubjectId.length > 0
+                              ? "Save Subject" : "Add Subject"
+                        accentColor: root.accentColor
+                        onClicked: root.saveSubject()
+                    }
+                    PolarisButton {
+                        Layout.fillWidth: true
+                        visible: root.editingSubjectId.length > 0
+                        outlined: true
+                        text: "Cancel Edit"
+                        accentColor: root.accentColor
+                        onClicked: root.cancelSubjectEdit()
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.feedback
+                        color: root.feedbackError ? "#FF9AAB" : "#91A2D8"
+                        font.family: "Arial"
+                        font.pixelSize: 9
+                        wrapMode: Text.Wrap
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+            }
+        }
+    }
+
+    function cancelSubjectEdit() {
+        editingSubjectId = ""
+        subjectName.clear()
+        subjectDescription.clear()
+    }
+
+    function requestSubjectDelete(subjectId, name) {
+        deleteSubjectConfirmation.subjectId = subjectId
+        deleteSubjectConfirmation.subjectName = name
+        deleteSubjectConfirmation.open()
+    }
+
+    function requestCourseDelete(courseId, title) {
+        deleteCourseConfirmation.courseId = courseId
+        deleteCourseConfirmation.courseTitle = title
+        deleteCourseConfirmation.open()
+    }
+
+    function statusIndex(status) {
+        if (status === "in_progress")
+            return 1
+        if (status === "paused")
+            return 2
+        if (status === "completed")
+            return 3
+        if (status === "archived")
+            return 4
+        return 0
+    }
+
+    function statusValue(index) {
+        return ["not_started", "in_progress", "paused", "completed", "archived"][index]
     }
 
     function saveProject() {
@@ -133,12 +499,15 @@ Item {
     }
 
     Component.onCompleted: {
-        loadCourses()
+        loadLearningRecords()
         loadProjects()
     }
 
     Connections {
         target: systemController
+        function onLearningChanged() {
+            root.loadLearningRecords()
+        }
         function onProjectsChanged() {
             root.loadProjects()
         }
@@ -153,6 +522,7 @@ Item {
         property string projectId: ""
         property string projectTitle: ""
         anchors.centerIn: Overlay.overlay
+        width: 420
         modal: true
         title: "Delete Project?"
         standardButtons: Dialog.Yes | Dialog.No
@@ -197,7 +567,7 @@ Item {
                 Item { Layout.fillWidth: true }
 
                 PillTabs {
-                    tabs: ["Overview", "Courses", "Projects", "Progress"]
+                    tabs: ["Overview", "Courses", "Subjects", "Projects", "Progress"]
                     currentTab: root.selectedTab
                     accentColor: root.accentColor
                     onSelected: function(tab) {
@@ -213,7 +583,8 @@ Item {
             currentIndex:
                 root.selectedTab === "Overview" ? 0 :
                 root.selectedTab === "Courses" ? 1 :
-                root.selectedTab === "Projects" ? 2 : 3
+                root.selectedTab === "Subjects" ? 2 :
+                root.selectedTab === "Projects" ? 3 : 4
 
             // Overview and quick actions.
             Item {
@@ -252,11 +623,11 @@ Item {
                                     model: courseModel
                                     delegate: RowLayout {
                                         required property string title
-                                        required property bool completed
+                                        required property string status
                                         spacing: 6
                                         Text {
-                                            text: completed ? "●" : "○"
-                                            color: completed ? "#4AC6F0" : "#7D89AC"
+                                            text: status === "completed" ? "●" : "○"
+                                            color: status === "completed" ? "#4AC6F0" : "#7D89AC"
                                             font.pixelSize: 11
                                         }
                                         Text {
@@ -319,7 +690,7 @@ Item {
                 }
             }
 
-            // Course list and add-course form.
+            // Relational course list and course creation form.
             Item {
                 RowLayout {
                     anchors.fill: parent
@@ -340,21 +711,32 @@ Item {
 
                             delegate: RowLayout {
                                 required property int index
+                                required property string recordId
+                                required property string subjectId
+                                required property string subjectName
                                 required property string title
-                                required property bool completed
+                                required property string description
+                                required property string resourceUrl
+                                required property string status
                                 required property int progress
                                 width: courseList.width
-                                height: 39
+                                height: 76
                                 spacing: 8
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 3
+                                    spacing: 2
                                     Text {
-                                        text: title
+                                        text: title + " · " + subjectName
                                         color: "#E1E7FF"
                                         font.family: "Arial"
                                         font.pixelSize: 11
+                                    }
+                                    Text {
+                                        text: progress + "% complete"
+                                        color: "#9EABD0"
+                                        font.family: "Arial"
+                                        font.pixelSize: 9
                                     }
                                     Rectangle {
                                         Layout.fillWidth: true
@@ -370,13 +752,50 @@ Item {
                                     }
                                 }
 
-                                Switch {
-                                    checked: completed
-                                    onToggled: {
-                                        courseModel.setProperty(index, "completed", checked)
-                                        courseModel.setProperty(index, "progress", checked ? 100 : 0)
-                                        saveCourses()
+                                StyledComboBox {
+                                    id: courseStatus
+                                    Layout.preferredWidth: 112
+                                    Accessible.name: "Course status"
+                                    model: ["Not started", "In progress", "Paused",
+                                            "Completed", "Archived"]
+                                    currentIndex: root.statusIndex(status)
+                                    onActivated: {
+                                        var nextStatus = root.statusValue(currentIndex)
+                                        if (!systemController.set_course_status(
+                                                    recordId, nextStatus)) {
+                                            root.loadLearningRecords()
+                                        } else if (root.editingCourseId === recordId) {
+                                            root.editingCourseStatus = nextStatus
+                                            if (nextStatus === "completed")
+                                                root.editingCourseProgress = 100
+                                        }
                                     }
+                                }
+                                Slider {
+                                    id: courseProgress
+                                    Layout.preferredWidth: 110
+                                    from: 0
+                                    to: 100
+                                    stepSize: 5
+                                    value: progress
+                                    onPressedChanged: {
+                                        if (!pressed && value !== progress)
+                                            root.saveCourseProgress(
+                                                        recordId, subjectId, title,
+                                                        description, resourceUrl,
+                                                        root.statusValue(courseStatus.currentIndex),
+                                                        Math.round(value))
+                                    }
+                                }
+                                ToolButton {
+                                    text: "✎"
+                                    Accessible.name: "Edit course " + title
+                                    onClicked: root.editCourse(recordId)
+                                }
+                                ToolButton {
+                                    text: "×"
+                                    Accessible.name: "Delete course " + title
+                                    onClicked: root.requestCourseDelete(recordId, title)
                                 }
                             }
                         }
@@ -386,11 +805,23 @@ Item {
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 230
                         Layout.fillHeight: true
-                        title: "Add Course"
+                        title: root.editingCourseId.length > 0
+                               ? "Edit Course" : "New Course"
 
                         ColumnLayout {
                             anchors.fill: parent
-                            spacing: 10
+                            spacing: 8
+                            StyledComboBox {
+                                id: subjectPicker
+                                Layout.fillWidth: true
+                                Accessible.name: "Course subject"
+                                model: root.activeSubjectNames
+                                onActivated: {
+                                    if (currentIndex >= 0)
+                                        root.selectedSubjectId =
+                                                activeSubjectModel.get(currentIndex).recordId
+                                }
+                            }
                             TextField {
                                 id: courseName
                                 Layout.fillWidth: true
@@ -403,12 +834,56 @@ Item {
                                     border.color: "#29376B"
                                 }
                             }
+                            TextArea {
+                                id: courseDescription
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 65
+                                placeholderText: "Description (optional)"
+                                color: "#E7EBFF"
+                                wrapMode: TextArea.Wrap
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: courseDescription.activeFocus
+                                                   ? root.accentColor : "#29376B"
+                                }
+                            }
+                            TextField {
+                                id: courseResource
+                                Layout.fillWidth: true
+                                placeholderText: "Resource URL (optional)"
+                                color: "#E7EBFF"
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: "#29376B"
+                                }
+                            }
                             PolarisButton {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: false
-                                text: "Add Course"
+                                text: root.editingCourseId.length > 0
+                                      ? "Save Course" : "Add Course"
                                 accentColor: root.accentColor
                                 onClicked: addCourse()
+                            }
+                            PolarisButton {
+                                Layout.fillWidth: true
+                                visible: root.editingCourseId.length > 0
+                                outlined: true
+                                text: "Cancel Edit"
+                                accentColor: root.accentColor
+                                onClicked: root.cancelCourseEdit()
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: activeSubjectModel.count === 0
+                                      ? "Create an active subject to start a course."
+                                      : "Course records stay in your local database."
+                                color: "#91A2D8"
+                                font.family: "Arial"
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
                             }
                             Item { Layout.fillHeight: true }
                             Text {

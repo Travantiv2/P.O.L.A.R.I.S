@@ -29,7 +29,9 @@ This project is currently in early development. Version numbers will be introduc
   while activities remain linked and project changes recorded in history.
 - Added persisted activity timers with elapsed totals, timer history, enforcement
   of one active timer at a time, and automatic stop on completion or archive.
-- Added focused profile/settings, activity, project, and controller tests.
+- Added relational learning subject/course services with validated status,
+  progress, archive/restore, history, and linked-record deletion safeguards.
+- Added focused profile/settings, activity, learning, project, and controller tests.
 
 ### Changed
 - Updated the Windows build staging to include the dedicated database module.
@@ -42,6 +44,9 @@ This project is currently in early development. Version numbers will be introduc
   and removed activities, preferences, and projects from the generic
   collection API.
 - Moved the Learning page's project workflow to the relational project service.
+- Replaced the Learning page's generic course collection with relational
+  subject/course workflows and removed courses from the collection API.
+- Updated Insights to read relational activity and course records.
 - Replaced raw activity ISO timestamp entry with settings-formatted local
   date/time input that converts through the profile time zone and rejects
   ambiguous or nonexistent daylight-saving times.

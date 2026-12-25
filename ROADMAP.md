@@ -127,15 +127,21 @@ features it protects.
   subtask links. Actual-time tracking uses one persisted timer at a time and
   records elapsed totals/history. Activity date/time entry is human-readable,
   profile-time-zone-aware, and rejects DST gaps/overlaps.
-- The full Python test suite currently passes (31 tests). Source QML and an
+- Batch 4 has begun: learning subjects and courses now use a relational
+  service/controller flow with validation, status/progress, history,
+  archive/restore, and a QML subject/course workflow. Course and subject
+  deletion is blocked when it would detach learning goals, lessons, or study
+  sessions. Learning goals, modules/lessons, study timers, and learning-history
+  reporting remain open.
+- The full Python test suite currently passes (37 tests). Source QML and an
   isolated standalone build were smoke-tested; onboarding, project/subtask,
   profile/settings, activity/tag/history, clean launch, shutdown, and
   `PRAGMA integrity_check` behavior were verified.
 - The previous `%LOCALAPPDATA%\\POLARIS\\polaris.db` is untouched and not read.
 - The generic collection table/API remains temporary cutover scaffolding for
-  pages not yet moved to feature services. Activity, preference, and project
-  data have been removed from that API; the remaining page cutovers must remove
-  the scaffolding entirely.
+  routines and events. Activity, preference, project, and learning data have
+  been removed from that API; the remaining page cutovers must remove the
+  scaffolding entirely.
 - The existing standalone bundle was not replaced by the validation build.
   The build-and-launch path is verified, but a release rebuild and clean-machine
   acceptance check remain open.

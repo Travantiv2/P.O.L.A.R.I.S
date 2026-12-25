@@ -16,6 +16,7 @@ from PySide6.QtCore import (
 
 from database import Database
 from services.activity_service import ActivityService
+from services.learning_service import LearningService
 from services.project_service import ProjectService
 from services.settings_service import ProfileService, SettingsService
 
@@ -31,15 +32,17 @@ class SystemController(QObject):
     profileChanged = Signal()
     settingsChanged = Signal()
     activitiesChanged = Signal()
+    learningChanged = Signal()
     projectsChanged = Signal()
 
-    COLLECTIONS = {"routines", "events", "courses"}
+    COLLECTIONS = {"routines", "events"}
 
     def __init__(self, database_file=None):
         super().__init__()
         self._database = Database(database_file)
         self._connection = self._database.connection
         self._activity_service = ActivityService(self._database)
+        self._learning_service = LearningService(self._database)
         self._project_service = ProjectService(self._database)
         self._settings_service = SettingsService(self._database)
         self._profile_service = ProfileService(self._database)
@@ -329,6 +332,171 @@ class SystemController(QObject):
             self.operationFailed.emit("The project could not be deleted locally.")
             return False
         self.projectsChanged.emit()
+        return True
+
+    @Slot(bool, result=str)
+    def list_learning_subjects(self, include_archived):
+        try:
+            subjects = self._learning_service.list_subjects(
+                include_archived=include_archived
+            )
+        except ValueError as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S learning subjects: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S learning subjects: {error}")
+            self.operationFailed.emit("Subjects could not be loaded locally.")
+            return ""
+        return json.dumps(subjects, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(result=str)
+    def list_courses(self):
+        try:
+            courses = self._learning_service.list_courses()
+        except sqlite3.Error as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S courses: {error}")
+            self.operationFailed.emit("Courses could not be loaded locally.")
+            return ""
+        return json.dumps(courses, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(str, str, result=str)
+    def create_learning_subject(self, name, description):
+        try:
+            subject_id = self._learning_service.create_subject(name, description)
+        except ValueError as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit("The subject could not be saved locally.")
+            return ""
+        self.learningChanged.emit()
+        return subject_id
+
+    @Slot(str, str, str, result=bool)
+    def update_learning_subject(self, subject_id, name, description):
+        try:
+            self._learning_service.update_subject(subject_id, name, description)
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit("The subject could not be updated locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, bool, result=bool)
+    def set_learning_subject_archived(self, subject_id, archived):
+        try:
+            self._learning_service.set_subject_archived(subject_id, archived)
+        except ValueError as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S subject status: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S subject status: {error}")
+            self.operationFailed.emit("The subject status could not be saved locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def delete_learning_subject(self, subject_id):
+        try:
+            self._learning_service.delete_subject(subject_id)
+        except ValueError as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S learning subject: {error}")
+            self.operationFailed.emit("The subject could not be deleted locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, str, str, str, result=str)
+    def create_course(self, subject_id, title, description, resource_url):
+        try:
+            course_id = self._learning_service.create_course(
+                subject_id, title, description, resource_url
+            )
+        except ValueError as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit("The course could not be saved locally.")
+            return ""
+        self.learningChanged.emit()
+        return course_id
+
+    @Slot(str, str, str, str, str, str, int, result=bool)
+    def update_course(
+        self,
+        course_id,
+        subject_id,
+        title,
+        description,
+        resource_url,
+        status,
+        progress_percent,
+    ):
+        try:
+            self._learning_service.update_course(
+                course_id,
+                subject_id,
+                title,
+                description,
+                resource_url,
+                status,
+                progress_percent,
+            )
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit("The course could not be updated locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, str, result=bool)
+    def set_course_status(self, course_id, status):
+        try:
+            self._learning_service.set_course_status(course_id, status)
+        except ValueError as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S course status: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S course status: {error}")
+            self.operationFailed.emit("The course status could not be saved locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def delete_course(self, course_id):
+        try:
+            self._learning_service.delete_course(course_id)
+        except ValueError as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S course: {error}")
+            self.operationFailed.emit("The course could not be deleted locally.")
+            return False
+        self.learningChanged.emit()
         return True
 
     @Slot(str, result=str)
