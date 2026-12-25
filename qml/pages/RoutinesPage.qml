@@ -46,7 +46,7 @@ Item {
             recordId: Date.now(),
             title: name,
             frequency: frequencyPicker.currentText,
-            time: timeInput.text.trim() || "Any time",
+            time: "Any time",
             active: true
         })
         saveRoutines()
@@ -73,33 +73,30 @@ Item {
         anchors.margins: 8
         spacing: 10
 
-        // Header and routine views.
-        RowLayout {
+        // Page title and routine views.
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Routines"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "Build better habits, automatically."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
-            }
-            Item { Layout.fillWidth: true }
-            PageTabs {
-                tabs: ["Active", "All", "Templates"]
-                currentTab: root.selectedTab
+            Layout.preferredHeight: 76
+            spacing: 5
+
+            PageHeading {
+                iconName: "routines"
+                title: "Routines"
+                subtitle: "Build better habits, automatically."
                 accentColor: root.accentColor
-                onSelected: function(tab) {
-                    root.selectedTab = tab
+                lightTheme: root.lightTheme
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                PillTabs {
+                    tabs: ["Active", "All", "Templates"]
+                    currentTab: root.selectedTab
+                    accentColor: root.accentColor
+                    onSelected: function(tab) {
+                        root.selectedTab = tab
+                    }
                 }
             }
         }
@@ -144,12 +141,12 @@ Item {
                                 Layout.preferredHeight: 29
                                 radius: 8
                                 color: "#151B49"
-                                Text {
+                                ShortcutIcon {
                                     anchors.centerIn: parent
-                                    text: title.length > 0 ? title.charAt(0).toUpperCase() : "•"
-                                    color: root.accentColor
-                                    font.family: "Arial"
-                                    font.bold: true
+                                    width: 20
+                                    height: 20
+                                    iconName: "routines"
+                                    iconColor: root.accentColor
                                 }
                             }
 
@@ -207,7 +204,7 @@ Item {
                                     font.pixelSize: 11
                                     Layout.fillWidth: true
                                 }
-                                CosmicButton {
+                                PolarisButton {
                                     text: "Add"
                                     outlined: true
                                     accentColor: root.accentColor
@@ -232,6 +229,7 @@ Item {
                     TextField {
                         id: routineName
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         placeholderText: "Routine name"
                         color: "#E7EBFF"
                         background: Rectangle {
@@ -240,31 +238,23 @@ Item {
                             border.color: "#29376B"
                         }
                     }
-                    ComboBox {
+                    StyledComboBox {
                         id: frequencyPicker
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         model: ["Daily", "Weekdays", "Weekly"]
                     }
-                    TextField {
-                        id: timeInput
+                    PolarisButton {
                         Layout.fillWidth: true
-                        placeholderText: "Time (e.g. 7:00 AM)"
-                        text: "8:00 AM"
-                        color: "#E7EBFF"
-                        background: Rectangle {
-                            radius: 7
-                            color: "#080D21"
-                            border.color: "#29376B"
-                        }
-                    }
-                    CosmicButton {
-                        Layout.fillWidth: true
+                        Layout.fillHeight: false
                         text: "Create Routine"
                         accentColor: root.accentColor
                         onClicked: addRoutine(routineName.text)
                     }
+                    Item { Layout.fillHeight: true }
                     Text {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         text: root.feedback
                         color: "#91A2D8"
                         font.family: "Arial"

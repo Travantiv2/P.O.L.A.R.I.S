@@ -73,14 +73,35 @@ P.O.L.A.R.I.S/
 ├── qml/
 │   ├── Main.qml
 │   ├── components/
-│   │   ├── Header.qml
-│   │   └── Navigation.qml
+│   │   ├── AccentButton.qml
+│   │   ├── ActionButton.qml
+│   │   ├── AppBackground.qml
+│   │   ├── AppFrame.qml
+│   │   ├── AppHeader.qml
+│   │   ├── CommandBar.qml
+│   │   ├── DashboardCard.qml
+│   │   ├── HomeShortcut.qml
+│   │   ├── MicIcon.qml
+│   │   ├── Navigation.qml
+│   │   ├── NeonIcon.qml
+│   │   ├── PageHeading.qml
+│   │   ├── PillTabs.qml
+│   │   ├── PolarisButton.qml
+│   │   ├── PolarisCommandBar.qml
+│   │   ├── PolarisEmblem.qml
+│   │   ├── PolarisStar.qml
+│   │   ├── ProgressRing.qml
+│   │   ├── ShortcutIcon.qml
+│   │   ├── StyledComboBox.qml
+│   │   └── TabSelector.qml
 │   └── pages/
-│       ├── HomePage.qml
-│       ├── LearningPage.qml
 │       ├── ActivitiesPage.qml
+│       ├── HomePage.qml
+│       ├── InsightsPage.qml
+│       ├── LearningPage.qml
 │       ├── RoutinesPage.qml
-│       └── InsightsPage.qml
+│       ├── SchedulingPage.qml
+│       └── SettingsPage.qml
 ├── README.md
 ├── CHANGELOG.md
 └── requirements.txt

@@ -75,25 +75,14 @@ Item {
         anchors.margins: 8
         spacing: 10
 
-        RowLayout {
+        PageHeading {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Settings"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "Customize your experience."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
-            }
+            Layout.preferredHeight: 44
+            iconName: "settings"
+            title: "Settings"
+            subtitle: "Customize your experience."
+            accentColor: root.accentColor
+            lightTheme: root.lightTheme
         }
 
         RowLayout {
@@ -103,7 +92,7 @@ Item {
 
             // Settings sections.
             DashboardCard {
-                Layout.preferredWidth: 190
+                Layout.preferredWidth: 170
                 Layout.fillHeight: true
                 title: "Preferences"
 
@@ -157,6 +146,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         text: root.feedback
                         color: root.feedback.indexOf("Couldn't") === 0 ? "#FF9AAB" : "#8192BA"
                         font.family: "Arial"
@@ -179,7 +169,7 @@ Item {
                 Item {
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 12
+                        spacing: 8
 
                         DashboardCard {
                             Layout.fillWidth: true
@@ -189,65 +179,109 @@ Item {
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                spacing: 12
+                                spacing: 10
 
                                 Text {
-                                    text: "Theme"
-                                    color: "#C9D3F0"
+                                    Layout.fillWidth: true
+                                    text: "Choose your display mode"
+                                    color: "#AEB8D8"
                                     font.family: "Arial"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
+                                    wrapMode: Text.Wrap
                                 }
-                                PageTabs {
-                                    tabs: ["Dark", "Light", "Auto"]
-                                    currentTab: root.themeMode
-                                    accentColor: root.accentColor
-                                    onSelected: function(mode) {
-                                        setTheme(mode)
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: false
+                                    spacing: 8
+                                    PolarisButton {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        Layout.preferredHeight: 46
+                                        Layout.fillHeight: false
+                                        text: "Dark"
+                                        iconText: "◐"
+                                        outlined: root.themeMode !== "Dark"
+                                        accentColor: root.accentColor
+                                        onClicked: setTheme("Dark")
+                                    }
+                                    PolarisButton {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        Layout.preferredHeight: 46
+                                        Layout.fillHeight: false
+                                        text: "Light"
+                                        iconText: "☼"
+                                        outlined: root.themeMode !== "Light"
+                                        accentColor: root.accentColor
+                                        onClicked: setTheme("Light")
+                                    }
+                                    PolarisButton {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        Layout.preferredHeight: 46
+                                        Layout.fillHeight: false
+                                        text: "Auto"
+                                        iconText: "◷"
+                                        outlined: root.themeMode !== "Auto"
+                                        accentColor: root.accentColor
+                                        onClicked: setTheme("Auto")
                                     }
                                 }
+
                                 Text {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: false
                                     text: "Accent Color"
-                                    color: "#C9D3F0"
+                                    color: "#AEB8D8"
                                     font.family: "Arial"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                 }
+
                                 RowLayout {
-                                    spacing: 9
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillHeight: false
+                                    spacing: 12
                                     Repeater {
                                         model: ["#7547E8", "#3989F5", "#18A999", "#E05F73", "#D18B26", "#48B9C9"]
                                         delegate: Rectangle {
                                             required property string modelData
-                                            width: 21
-                                            height: 21
-                                            radius: 11
+                                            width: 30
+                                            height: 30
+                                            radius: 15
                                             color: modelData
                                             border.color: root.accentColor === modelData ? "#FFFFFF" : "#59658C"
                                             border.width: root.accentColor === modelData ? 2 : 1
                                             MouseArea {
                                                 anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
                                                 onClicked: setAccent(modelData)
                                             }
                                         }
                                     }
                                 }
+
+                                Item { Layout.fillHeight: true }
                             }
                         }
 
                         DashboardCard {
+                            Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            Layout.minimumWidth: 170
                             Layout.fillHeight: true
                             title: "Logo Preview"
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                spacing: 6
-                                Image {
+                                spacing: 4
+                                Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    source: Qt.resolvedUrl("../../assets/polaris-logo.svg")
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
+                                    PolarisEmblem {
+                                        anchors.centerIn: parent
+                                        emblemSize: Math.max(100, Math.min(parent.width, parent.height, 180))
+                                        agentState: "idle"
+                                    }
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -255,14 +289,6 @@ Item {
                                     color: "#DCE4FF"
                                     font.family: "Arial"
                                     font.pixelSize: 9
-                                    horizontalAlignment: Text.AlignHCenter
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: "Navigate Your Potential."
-                                    color: "#8C98BC"
-                                    font.family: "Arial"
-                                    font.pixelSize: 8
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -277,6 +303,7 @@ Item {
                         anchors.fill: parent
                         spacing: 8
                         Text {
+                            Layout.fillHeight: false
                             text: "Choose how P.O.L.A.R.I.S. reminds you."
                             color: "#AEB8D8"
                             font.family: "Arial"
@@ -284,6 +311,7 @@ Item {
                         }
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Text {
                                 text: "Routine and activity reminders"
                                 color: "#E1E7FF"
@@ -298,6 +326,7 @@ Item {
                         }
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Text {
                                 text: "Play reminder sounds"
                                 color: "#E1E7FF"
@@ -310,6 +339,7 @@ Item {
                                 onToggled: updatePreference("soundEnabled", checked)
                             }
                         }
+                        Item { Layout.fillHeight: true }
                     }
                 }
 
@@ -326,9 +356,11 @@ Item {
                             font.pixelSize: 10
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                         }
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Text {
                                 text: "Enable voice interface"
                                 color: "#E1E7FF"
@@ -346,14 +378,17 @@ Item {
                             color: "#C9D3F0"
                             font.family: "Arial"
                             font.pixelSize: 10
+                            Layout.fillHeight: false
                         }
                         Slider {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             from: 0
                             to: 1
                             value: root.preferences.voiceSensitivity
                             onMoved: updatePreference("voiceSensitivity", value)
                         }
+                        Item { Layout.fillHeight: true }
                     }
                 }
 
@@ -368,6 +403,7 @@ Item {
                             color: "#E1E7FF"
                             font.family: "Arial"
                             font.pixelSize: 11
+                            Layout.fillHeight: false
                         }
                         Text {
                             text: "No account or cloud service is required. Optional diagnostics remain off unless you enable them."
@@ -376,9 +412,11 @@ Item {
                             font.pixelSize: 10
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                         }
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                             Text {
                                 text: "Share anonymous diagnostics"
                                 color: "#E1E7FF"
@@ -391,6 +429,7 @@ Item {
                                 onToggled: updatePreference("analyticsEnabled", checked)
                             }
                         }
+                        Item { Layout.fillHeight: true }
                     }
                 }
 
@@ -407,13 +446,16 @@ Item {
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
+                            Layout.fillHeight: false
                         }
                         Text {
                             text: "Version 0.1 · Designed for private, local-first organization."
                             color: "#9EABD0"
                             font.family: "Arial"
                             font.pixelSize: 10
+                            Layout.fillHeight: false
                         }
+                        Item { Layout.fillHeight: true }
                     }
                 }
             }

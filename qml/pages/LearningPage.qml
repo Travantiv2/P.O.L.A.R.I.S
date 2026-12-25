@@ -21,8 +21,8 @@ Item {
         var initial = saved === null ? [
             { recordId: 1, title: "Python Basics", completed: true, progress: 100 },
             { recordId: 2, title: "Data Structures", completed: true, progress: 100 },
-            { recordId: 3, title: "Web Development", completed: false, progress: 35 },
-            { recordId: 4, title: "Robotics Fundamentals", completed: false, progress: 12 }
+            { recordId: 3, title: "Web Development", completed: false, progress: 88 },
+            { recordId: 4, title: "Robotics Fundamentals", completed: false, progress: 0 }
         ] : saved
         for (var i = 0; i < initial.length; ++i)
             courseModel.append(initial[i])
@@ -67,6 +67,15 @@ Item {
         return completed
     }
 
+    function overallProgress() {
+        if (courseModel.count === 0)
+            return 0
+        var total = 0
+        for (var i = 0; i < courseModel.count; ++i)
+            total += courseModel.get(i).progress
+        return total / courseModel.count
+    }
+
     function addCourse() {
         var title = courseName.text.trim()
         if (title.length === 0) {
@@ -102,35 +111,30 @@ Item {
         anchors.margins: 8
         spacing: 10
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: 76
+            spacing: 5
 
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Learning Hub"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "Build your skills. Reach higher."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
+            PageHeading {
+                iconName: "learning"
+                title: "Learning Hub"
+                subtitle: "Build your skills. Reach higher."
+                accentColor: root.accentColor
+                lightTheme: root.lightTheme
             }
 
-            Item { Layout.fillWidth: true }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
 
-            PageTabs {
-                tabs: ["Overview", "Courses", "Projects", "Progress"]
-                currentTab: root.selectedTab
-                accentColor: root.accentColor
-                onSelected: function(tab) {
-                    root.selectedTab = tab
+                PillTabs {
+                    tabs: ["Overview", "Courses", "Projects", "Progress"]
+                    currentTab: root.selectedTab
+                    accentColor: root.accentColor
+                    onSelected: function(tab) {
+                        root.selectedTab = tab
+                    }
                 }
             }
         }
@@ -158,24 +162,10 @@ Item {
                             anchors.fill: parent
                             spacing: 18
 
-                            Rectangle {
-                                Layout.preferredWidth: 92
-                                Layout.preferredHeight: 92
-                                radius: 46
-                                color: "#111B47"
-                                border.color: root.accentColor
-                                border.width: 5
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: courseModel.count === 0
-                                          ? "0%"
-                                          : Math.round(completedCourses() / courseModel.count * 100) + "%"
-                                    color: "#FFFFFF"
-                                    font.family: "Arial"
-                                    font.pixelSize: 20
-                                    font.bold: true
-                                }
+                            ProgressRing {
+                                value: root.overallProgress()
+                                accentColor: root.accentColor
+                                lightTheme: root.lightTheme
                             }
 
                             ColumnLayout {
@@ -224,33 +214,38 @@ Item {
                             anchors.fill: parent
                             spacing: 8
 
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 text: "Continue Learning"
                                 accentColor: root.accentColor
                                 onClicked: root.selectedTab = "Courses"
                             }
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 outlined: true
                                 text: "Browse Courses"
                                 accentColor: root.accentColor
                                 onClicked: root.selectedTab = "Courses"
                             }
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 outlined: true
                                 text: "View Projects"
                                 accentColor: root.accentColor
                                 onClicked: root.selectedTab = "Projects"
                             }
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 outlined: true
                                 text: "Track Progress"
                                 accentColor: root.accentColor
                                 onClicked: root.selectedTab = "Progress"
                             }
+                            Item { Layout.fillHeight: true }
                         }
                     }
                 }
@@ -331,6 +326,7 @@ Item {
                             TextField {
                                 id: courseName
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 placeholderText: "Course name"
                                 color: "#E7EBFF"
                                 background: Rectangle {
@@ -339,14 +335,17 @@ Item {
                                     border.color: "#29376B"
                                 }
                             }
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 text: "Add Course"
                                 accentColor: root.accentColor
                                 onClicked: addCourse()
                             }
+                            Item { Layout.fillHeight: true }
                             Text {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 text: root.feedback
                                 color: "#91A2D8"
                                 font.family: "Arial"
@@ -415,6 +414,7 @@ Item {
                             TextField {
                                 id: projectName
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 placeholderText: "Project name"
                                 color: "#E7EBFF"
                                 background: Rectangle {
@@ -423,12 +423,14 @@ Item {
                                     border.color: "#29376B"
                                 }
                             }
-                            CosmicButton {
+                            PolarisButton {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false
                                 text: "Add Project"
                                 accentColor: root.accentColor
                                 onClicked: addProject()
                             }
+                            Item { Layout.fillHeight: true }
                         }
                     }
                 }

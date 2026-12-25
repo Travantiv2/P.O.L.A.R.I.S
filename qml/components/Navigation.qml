@@ -15,20 +15,21 @@ RowLayout {
 
         delegate: ColumnLayout {
             required property string modelData
-            spacing: 5
+            spacing: 6
 
             Text {
-                id: pageLabel
                 text: modelData
-                color: root.activePage === modelData
+                color: root.activePage === modelData || pageMouseArea.containsMouse
                        ? (root.lightTheme ? "#252B4A" : "#FFFFFF")
-                       : (root.lightTheme ? "#59617F" : "#B7B5C9")
+                       : (root.lightTheme ? "#59617F" : "#B7BBDA")
                 font.family: "Arial"
                 font.pixelSize: 12
+                Behavior on color { ColorAnimation { duration: 150 } }
 
                 MouseArea {
                     id: pageMouseArea
                     anchors.fill: parent
+                    anchors.margins: -8
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.pageSelected(modelData)
@@ -36,10 +37,12 @@ RowLayout {
             }
 
             Rectangle {
-                width: pageLabel.implicitWidth
-                height: 2
-                color: "#7547E8"
-                opacity: root.activePage === modelData || pageMouseArea.containsMouse ? 1 : 0
+                Layout.fillWidth: true
+                implicitHeight: 2
+                radius: 1
+                color: "#8B6BFF"
+                opacity: root.activePage === modelData ? 1 : pageMouseArea.containsMouse ? 0.5 : 0
+                Behavior on opacity { NumberAnimation { duration: 180 } }
             }
         }
     }

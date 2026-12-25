@@ -38,6 +38,20 @@ Item {
         return count
     }
 
+    function nextEventIndex() {
+        var today = currentDateKey()
+        var candidate = -1
+        var candidateDate = "9999-12-31"
+        for (var i = 0; i < eventModel.count; ++i) {
+            var eventDate = eventModel.get(i).eventDate
+            if (eventDate >= today && eventDate < candidateDate) {
+                candidate = i
+                candidateDate = eventDate
+            }
+        }
+        return candidate
+    }
+
     function rebuildCalendar() {
         calendarModel.clear()
         var firstWeekday = new Date(viewYear, viewMonth, 1).getDay()
@@ -145,32 +159,29 @@ Item {
         spacing: 10
 
         // Scheduling title and the three calendar views.
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Scheduling"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "Plan your time. Stay on track."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
-            }
-            Item { Layout.fillWidth: true }
-            PageTabs {
-                tabs: ["Calendar", "Upcoming", "Events"]
-                currentTab: root.selectedTab
+            Layout.preferredHeight: 76
+            spacing: 5
+
+            PageHeading {
+                iconName: "scheduling"
+                title: "Scheduling"
+                subtitle: "Plan your time. Stay on track."
                 accentColor: root.accentColor
-                onSelected: function(tab) {
-                    root.selectedTab = tab
+                lightTheme: root.lightTheme
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                PillTabs {
+                    tabs: ["Calendar", "Upcoming", "Events"]
+                    currentTab: root.selectedTab
+                    accentColor: root.accentColor
+                    onSelected: function(tab) {
+                        root.selectedTab = tab
+                    }
                 }
             }
         }
@@ -207,13 +218,13 @@ Item {
                                     font.pixelSize: 9
                                     Layout.fillWidth: true
                                 }
-                                CosmicButton {
+                                PolarisButton {
                                     text: "‹"
                                     outlined: true
                                     accentColor: root.accentColor
                                     onClicked: changeMonth(-1)
                                 }
-                                CosmicButton {
+                                PolarisButton {
                                     text: "›"
                                     outlined: true
                                     accentColor: root.accentColor
@@ -274,79 +285,71 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 2
-                        title: "Events · " + root.selectedDate
+                        title: "Next Event"
 
                         ColumnLayout {
                             anchors.fill: parent
-                            spacing: 6
-                            ListView {
-                                id: selectedEventList
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                model: eventModel
-                                clip: true
+                            spacing: 10
 
-                                delegate: RowLayout {
-                                    required property int index
-                                    required property string title
-                                    required property string eventDate
-                                    required property string eventTime
-                                    visible: eventDate === root.selectedDate
-                                    width: selectedEventList.width
-                                    height: visible ? 30 : 0
-                                    Text {
-                                        text: "•"
-                                        color: root.accentColor
-                                        font.pixelSize: 16
-                                    }
-                                    Text {
-                                        text: title + " · " + eventTime
-                                        color: "#D8E0FC"
-                                        font.family: "Arial"
-                                        font.pixelSize: 10
-                                        Layout.fillWidth: true
-                                    }
-                                    CosmicButton {
-                                        text: "×"
-                                        outlined: true
-                                        onClicked: removeEvent(index)
-                                    }
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 54
+                                Layout.preferredHeight: 54
+                                radius: 12
+                                color: "#151B49"
+                                border.color: root.accentColor
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.nextEventIndex() < 0
+                                          ? "—"
+                                          : eventModel.get(root.nextEventIndex()).eventDate.slice(8, 10)
+                                    color: "#E1E7FF"
+                                    font.family: "Arial"
+                                    font.pixelSize: 22
+                                    font.bold: true
                                 }
                             }
 
                             Text {
-                                text: "Add an event for this day"
-                                color: "#AEB8D8"
+                                Layout.fillWidth: true
+                                text: root.nextEventIndex() < 0
+                                      ? "You're all caught up."
+                                      : eventModel.get(root.nextEventIndex()).title
+                                color: "#E1E7FF"
+                                font.family: "Arial"
+                                font.pixelSize: 15
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.nextEventIndex() < 0
+                                      ? "No upcoming events on your calendar."
+                                      : eventModel.get(root.nextEventIndex()).eventDate
+                                        + " · " + eventModel.get(root.nextEventIndex()).eventTime
+                                color: "#9EABD0"
                                 font.family: "Arial"
                                 font.pixelSize: 10
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
                             }
-                            TextField {
-                                id: eventName
+
+                            Item { Layout.fillHeight: true }
+
+                            PolarisButton {
                                 Layout.fillWidth: true
-                                placeholderText: "Event name"
-                                color: "#E7EBFF"
-                            }
-                            RowLayout {
-                                Layout.fillWidth: true
-                                TextField {
-                                    id: eventDate
-                                    Layout.fillWidth: true
-                                    text: root.selectedDate
-                                    placeholderText: "YYYY-MM-DD"
-                                    color: "#E7EBFF"
-                                }
-                                TextField {
-                                    id: eventTime
-                                    Layout.preferredWidth: 100
-                                    text: "9:00 AM"
-                                    color: "#E7EBFF"
-                                }
-                            }
-                            CosmicButton {
-                                Layout.fillWidth: true
-                                text: "Add Event"
+                                text: "View Upcoming"
                                 accentColor: root.accentColor
-                                onClicked: addEvent()
+                                onClicked: root.selectedTab = "Upcoming"
+                            }
+                            PolarisButton {
+                                Layout.fillWidth: true
+                                text: "Manage Events"
+                                outlined: true
+                                accentColor: root.accentColor
+                                onClicked: root.selectedTab = "Events"
                             }
                         }
                     }
@@ -398,7 +401,7 @@ Item {
                                 font.pixelSize: 9
                             }
                         }
-                        CosmicButton {
+                        PolarisButton {
                             text: "View"
                             outlined: true
                             onClicked: {
@@ -416,42 +419,120 @@ Item {
             // Full event list for reviewing or deleting scheduled items.
             DashboardCard {
                 title: "All Events"
-                ListView {
-                    id: allEventsList
+                RowLayout {
                     anchors.fill: parent
-                    model: eventModel
-                    clip: true
-                    spacing: 4
-                    delegate: RowLayout {
-                        required property int index
-                        required property string title
-                        required property string eventDate
-                        required property string eventTime
-                        width: allEventsList.width
-                        height: 34
-                        Text {
-                            text: eventDate
-                            color: "#9EABD0"
-                            font.family: "Arial"
-                            font.pixelSize: 10
+                    spacing: 10
+
+                    ListView {
+                        id: allEventsList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 2
+                        model: eventModel
+                        clip: true
+                        spacing: 4
+                        delegate: RowLayout {
+                            required property int index
+                            required property string title
+                            required property string eventDate
+                            required property string eventTime
+                            width: allEventsList.width
+                            height: 34
+                            Text {
+                                text: eventDate
+                                color: "#9EABD0"
+                                font.family: "Arial"
+                                font.pixelSize: 10
+                            }
+                            Text {
+                                text: title
+                                color: "#E1E7FF"
+                                font.family: "Arial"
+                                font.pixelSize: 11
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: eventTime
+                                color: "#9EABD0"
+                                font.family: "Arial"
+                                font.pixelSize: 10
+                            }
+                            PolarisButton {
+                                text: "Remove"
+                                outlined: true
+                                onClicked: removeEvent(index)
+                            }
                         }
-                        Text {
-                            text: title
-                            color: "#E1E7FF"
-                            font.family: "Arial"
-                            font.pixelSize: 11
-                            Layout.fillWidth: true
-                        }
-                        Text {
-                            text: eventTime
-                            color: "#9EABD0"
-                            font.family: "Arial"
-                            font.pixelSize: 10
-                        }
-                        CosmicButton {
-                            text: "Remove"
-                            outlined: true
-                            onClicked: removeEvent(index)
+                    }
+
+                    DashboardCard {
+                        Layout.preferredWidth: 1
+                        Layout.minimumWidth: 235
+                        Layout.fillHeight: true
+                        title: "Add Event"
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 7
+                            TextField {
+                                id: eventName
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                placeholderText: "Event name"
+                                color: "#E7EBFF"
+                                font.pixelSize: 11
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: "#29376B"
+                                }
+                            }
+                            TextField {
+                                id: eventDate
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                text: root.selectedDate
+                                placeholderText: "YYYY-MM-DD"
+                                color: "#E7EBFF"
+                                font.pixelSize: 11
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: "#29376B"
+                                }
+                            }
+                            TextField {
+                                id: eventTime
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                text: "9:00 AM"
+                                placeholderText: "Time"
+                                color: "#E7EBFF"
+                                font.pixelSize: 11
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: "#29376B"
+                                }
+                            }
+                            PolarisButton {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                text: "Add Event"
+                                accentColor: root.accentColor
+                                onClicked: addEvent()
+                            }
+                            Item { Layout.fillHeight: true }
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                text: root.feedback
+                                color: root.feedback.indexOf("Couldn't") === 0 ? "#FF9AAB" : "#91A2D8"
+                                font.family: "Arial"
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
+                            }
                         }
                     }
                 }

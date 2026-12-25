@@ -19,69 +19,51 @@ ApplicationWindow {
     visible: true
     title: "P.O.L.A.R.I.S"
     width: 1050
-    height: 570
+    height: 700
     minimumWidth: 800
-    minimumHeight: 520
+    minimumHeight: 530
     color: lightTheme ? "#E9EDFF" : "#030615"
 
     // GLOBAL COSMIC BACKGROUND
 
     Rectangle {
         anchors.fill: parent
+        visible: appWindow.lightTheme
 
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: appWindow.lightTheme ? "#E9EDFF" : "#02040D"
+                color: "#E9EDFF"
             }
 
             GradientStop {
                 position: 0.5
-                color: appWindow.lightTheme ? "#D5DDF7" : "#071126"
+                color: "#D5DDF7"
             }
 
             GradientStop {
                 position: 1.0
-                color: appWindow.lightTheme ? "#E9EDFF" : "#02040D"
+                color: "#E9EDFF"
             }
         }
     }
 
-    // STARFIELD
-
-    Repeater {
-        model: [
-            { x: 0.08, y: 0.16, size: 2, opacity: 0.65 },
-            { x: 0.18, y: 0.32, size: 3, opacity: 0.40 },
-            { x: 0.28, y: 0.12, size: 2, opacity: 0.55 },
-            { x: 0.39, y: 0.26, size: 2, opacity: 0.45 },
-            { x: 0.51, y: 0.13, size: 3, opacity: 0.55 },
-            { x: 0.62, y: 0.30, size: 2, opacity: 0.40 },
-            { x: 0.76, y: 0.12, size: 2, opacity: 0.65 },
-            { x: 0.89, y: 0.27, size: 3, opacity: 0.45 },
-            { x: 0.12, y: 0.68, size: 2, opacity: 0.50 },
-            { x: 0.25, y: 0.82, size: 3, opacity: 0.45 },
-            { x: 0.41, y: 0.73, size: 2, opacity: 0.60 },
-            { x: 0.57, y: 0.88, size: 2, opacity: 0.40 },
-            { x: 0.71, y: 0.69, size: 3, opacity: 0.55 },
-            { x: 0.83, y: 0.84, size: 2, opacity: 0.45 },
-            { x: 0.94, y: 0.61, size: 2, opacity: 0.60 }
-        ]
-
-        delegate: Rectangle {
-            required property var modelData
-
-            width: modelData.size
-            height: modelData.size
-            radius: width / 2
-
-            x: parent.width * modelData.x
-            y: parent.height * modelData.y
-
-            color: appWindow.lightTheme ? "#7B72A8" : "#D9D5FF"
-            opacity: modelData.opacity
-        }
+    AppFrame {
+        anchors.fill: parent
+        visible: !appWindow.lightTheme
+        accentColor: appWindow.accentColor
     }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 4
+        radius: 21
+        color: "transparent"
+        border.color: "#7868E8"
+        border.width: 1
+    }
+
+    // STARFIELD
 
     Repeater {
         model: 80
@@ -119,50 +101,72 @@ ApplicationWindow {
         }
     }
 
-    // SHARED COSMIC FRAME
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 14
-        radius: 24
-        color: "transparent"
-        border.color: appWindow.accentColor
-        border.width: 2
-        opacity: 0.9
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 20
-        radius: 19
-        color: "transparent"
-        border.color: "#252A58"
-        border.width: 1
-    }
-
     // APPLICATION HEADER
 
-    Header {
+    RowLayout {
         id: mainHeader
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.topMargin: 24
-        anchors.leftMargin: 34
-        anchors.rightMargin: 34
+        anchors.topMargin: 42
+        anchors.leftMargin: 40
+        anchors.rightMargin: 40
         height: 48
+        spacing: 12
 
-        activePage: appWindow.activePage
-        lightTheme: appWindow.lightTheme
+        Item {
+            Layout.preferredWidth: brandRow.implicitWidth
+            Layout.preferredHeight: 44
 
-        onPageSelected: function(page) {
-            appWindow.activePage = page
+            Row {
+                id: brandRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 10
+
+                PolarisStar {
+                    width: 40
+                    height: 40
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "P.O.L.A.R.I.S."
+                    color: appWindow.lightTheme ? "#252B4A" : "#EEF1FF"
+                    font.family: "Arial"
+                    font.pixelSize: 20
+                    font.letterSpacing: 3
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: appWindow.activePage = "Home"
+            }
         }
 
-        onHomeRequested: appWindow.activePage = "Home"
-        onMicrophoneRequested: searchBar.focusInput()
-        onSettingsRequested: appWindow.activePage = "Settings"
+        Item {
+            Layout.fillWidth: true
+        }
+
+        NeonIcon {
+            name: "mic"
+            color: appWindow.lightTheme ? "#394263" : "#DCE4FF"
+            onClicked: searchBar.focusInput()
+        }
+
+        Rectangle {
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 25
+            color: appWindow.lightTheme ? "#747DA1" : "#5D6BA8"
+        }
+
+        NeonIcon {
+            name: "gear"
+            color: appWindow.lightTheme ? "#394263" : "#DCE4FF"
+            onClicked: appWindow.activePage = "Settings"
+        }
     }
 
     // APPLICATION PAGES
@@ -234,7 +238,7 @@ ApplicationWindow {
 
     // SHARED CENTERED SEARCH BAR
 
-    SearchBar {
+    PolarisCommandBar {
         id: searchBar
         anchors.left: parent.left
         anchors.right: parent.right
@@ -242,7 +246,7 @@ ApplicationWindow {
         anchors.leftMargin: 28
         anchors.rightMargin: 28
         anchors.bottomMargin: 20
-        height: 58
+        height: 66
         accentColor: appWindow.accentColor
 
         onSubmitted: function(query) {

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 
 // Persistent command and search field shared by every page.
 Item {
@@ -9,11 +10,12 @@ Item {
     property string placeholderText: "I'm ready when you are."
     signal submitted(string query)
 
+    implicitHeight: 66
+
     function focusInput() {
         queryInput.forceActiveFocus()
     }
 
-    // Search field background and centered editable text.
     Rectangle {
         id: searchSurface
         anchors.left: parent.left
@@ -21,32 +23,27 @@ Item {
         anchors.leftMargin: 76
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        height: 58
-        radius: 20
-        color: "#080D21"
-        border.color: "#455A9C"
+        height: 56
+        radius: 18
+        color: "#E6090E28"
+        border.color: queryInput.activeFocus ? root.accentColor : "#4C5CB8"
         border.width: 1.5
+        Behavior on border.color { ColorAnimation { duration: 200 } }
 
         TextField {
             id: queryInput
-            anchors.left: parent.left
-            anchors.right: waveform.left
-            anchors.leftMargin: 18
-            anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            height: parent.height
+            anchors.fill: parent
+            anchors.leftMargin: 56
+            anchors.rightMargin: 56
             placeholderText: root.placeholderText
-            horizontalAlignment: TextInput.AlignHCenter
             verticalAlignment: TextInput.AlignVCenter
+            horizontalAlignment: TextInput.AlignHCenter
             selectByMouse: true
-            color: "#C5CBE4"
-            placeholderTextColor: "#AAB4D4"
+            color: "#EEF1FF"
+            placeholderTextColor: "#C0C9EA"
             font.family: "Arial"
             font.pixelSize: 13
-            leftPadding: 0
-            rightPadding: 0
-            topPadding: 0
-            bottomPadding: 0
+            padding: 0
             background: Item {}
 
             onAccepted: {
@@ -55,30 +52,30 @@ Item {
             }
         }
 
-        // Animated voice waveform decoration.
+        // Animated voice waveform, livelier while typing.
         Canvas {
             id: waveform
             anchors.right: microphone.left
-            anchors.rightMargin: 22
+            anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
-            width: 82
-            height: 26
+            width: 76; height: 26
+            visible: searchSurface.width > 340 && !queryInput.activeFocus
             property real phase: 0
 
             onPaint: {
                 var ctx = getContext("2d")
-                var heights = [4, 8, 13, 7, 18, 24, 15, 8, 18, 22, 12, 6]
-                ctx.clearRect(0, 0, width, height)
-                ctx.fillStyle = "#8B83FF"
+                var heights = [3, 6, 11, 7, 17, 24, 15, 8, 18, 12, 7, 3]
+                ctx.reset()
+                ctx.fillStyle = "#9D8CFF"
                 for (var i = 0; i < heights.length; ++i) {
-                    var barHeight = heights[i] * (0.72 + 0.28 * Math.sin(phase + i * 0.55))
-                    ctx.fillRect(i * 6.5, (height - barHeight) / 2, 3, barHeight)
+                    var b = heights[i] * (0.72 + 0.28 * Math.sin(phase + i * 0.55))
+                    ctx.fillRect(i * 6.5, (height - b) / 2, 3, b)
                 }
             }
 
             Timer {
-                interval: 110
-                running: root.visible
+                interval: queryInput.activeFocus ? 60 : 110
+                running: root.visible && waveform.visible
                 repeat: true
                 onTriggered: {
                     waveform.phase += 0.38
@@ -90,83 +87,91 @@ Item {
         // Microphone button focuses the text field until voice capture is added.
         Rectangle {
             id: microphone
-            width: 46
-            height: 46
+            width: 44; height: 44
             anchors.right: parent.right
-            anchors.rightMargin: 5
+            anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             radius: width / 2
-            color: "#0D2147"
+            color: micArea.containsMouse ? "#173A7A" : "#0D2147"
             border.color: "#3996FF"
             border.width: 2
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#2F8CFF"
+                shadowBlur: 1.0
+            }
 
             Canvas {
                 anchors.centerIn: parent
-                width: 22
-                height: 22
+                width: 22; height: 22
                 onPaint: {
                     var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
+                    ctx.reset()
                     ctx.strokeStyle = "#E1E9FF"
                     ctx.lineWidth = 1.8
                     ctx.lineCap = "round"
                     ctx.beginPath()
-                    ctx.moveTo(8, 12)
-                    ctx.lineTo(8, 5)
+                    ctx.moveTo(8, 12); ctx.lineTo(8, 5)
                     ctx.arc(11, 5, 3, Math.PI, 2 * Math.PI)
                     ctx.lineTo(14, 12)
                     ctx.arc(11, 12, 3, 0, Math.PI)
-                    ctx.moveTo(5, 10)
+                    ctx.stroke()
+                    ctx.beginPath()
                     ctx.arc(11, 10, 6, Math.PI, 0, true)
-                    ctx.moveTo(11, 16)
-                    ctx.lineTo(11, 19)
-                    ctx.moveTo(8, 19)
-                    ctx.lineTo(14, 19)
+                    ctx.moveTo(11, 16); ctx.lineTo(11, 19)
+                    ctx.moveTo(8, 19); ctx.lineTo(14, 19)
                     ctx.stroke()
                 }
             }
 
             MouseArea {
+                id: micArea
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.focusInput()
             }
         }
     }
 
-    // Glowing compass core mirrors the application's main emblem.
+    // Glowing compass core with concentric ring.
     Rectangle {
-        width: 56
-        height: 56
+        width: 60; height: 60
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: 6
         anchors.verticalCenter: parent.verticalCenter
         radius: width / 2
-        color: "#11184D"
+        color: "#151C5C"
         border.color: "#8075FF"
         border.width: 2
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: root.accentColor
+            shadowBlur: 1.0
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 6
+            radius: width / 2
+            color: "transparent"
+            border.color: "#554FC4"
+        }
 
         Image {
             anchors.centerIn: parent
-            width: 42
-            height: 42
+            width: 42; height: 42
+            sourceSize: Qt.size(84, 84)
             source: Qt.resolvedUrl("../../assets/polaris-core.svg")
             fillMode: Image.PreserveAspectFit
-            smooth: true
         }
 
         SequentialAnimation on scale {
             loops: Animation.Infinite
-            NumberAnimation {
-                to: 1.05
-                duration: 1800
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                to: 1.0
-                duration: 1800
-                easing.type: Easing.InOutSine
-            }
+            NumberAnimation { to: 1.05; duration: 1800; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1.0; duration: 1800; easing.type: Easing.InOutSine }
         }
     }
 }

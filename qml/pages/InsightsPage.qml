@@ -64,25 +64,14 @@ Item {
         anchors.margins: 8
         spacing: 10
 
-        RowLayout {
+        PageHeading {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Insights"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "A clear view of your momentum."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
-            }
+            Layout.preferredHeight: 44
+            iconName: "insights"
+            title: "Insights"
+            subtitle: "A clear view of your momentum."
+            accentColor: root.accentColor
+            lightTheme: root.lightTheme
         }
 
         RowLayout {
@@ -110,7 +99,7 @@ Item {
                         font.family: "Arial"
                         font.pixelSize: 10
                     }
-                    CosmicButton {
+                    PolarisButton {
                         text: "Open Activities"
                         outlined: true
                         accentColor: root.accentColor
@@ -139,7 +128,7 @@ Item {
                         font.family: "Arial"
                         font.pixelSize: 10
                     }
-                    CosmicButton {
+                    PolarisButton {
                         text: "Open Routines"
                         outlined: true
                         accentColor: root.accentColor
@@ -168,7 +157,7 @@ Item {
                         font.family: "Arial"
                         font.pixelSize: 10
                     }
-                    CosmicButton {
+                    PolarisButton {
                         text: "Open Learning"
                         outlined: true
                         accentColor: root.accentColor
@@ -197,7 +186,7 @@ Item {
                         font.family: "Arial"
                         font.pixelSize: 10
                     }
-                    CosmicButton {
+                    PolarisButton {
                         text: "Open Calendar"
                         outlined: true
                         accentColor: root.accentColor

@@ -22,8 +22,8 @@ Item {
         var saved = JSON.parse(systemController.load_collection("activities"))
         var initial = saved === null ? [
             { recordId: 1, title: "Python Practice", category: "Coding", duration: "15 min", period: "Today", completed: false },
-            { recordId: 2, title: "Workout", category: "30 min · Health", duration: "30 min", period: "Today", completed: false },
-            { recordId: 3, title: "Project Work", category: "45 min · Development", duration: "45 min", period: "Today", completed: false }
+            { recordId: 2, title: "Workout", category: "Health", duration: "30 min", period: "Today", completed: false },
+            { recordId: 3, title: "Project Work", category: "Development", duration: "45 min", period: "Today", completed: false }
         ] : saved
 
         for (var i = 0; i < initial.length; ++i)
@@ -70,35 +70,30 @@ Item {
         anchors.margins: 8
         spacing: 10
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
+            Layout.preferredHeight: 76
+            spacing: 5
 
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: "Activities"
-                    color: root.lightTheme ? "#252B4A" : "#F0F2FF"
-                    font.family: "Arial"
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-                Text {
-                    text: "Plan, track, and get things done."
-                    color: root.lightTheme ? "#59617F" : "#AEB8D8"
-                    font.family: "Arial"
-                    font.pixelSize: 11
-                }
+            PageHeading {
+                iconName: "activities"
+                title: "Activities"
+                subtitle: "Plan, track, and get things done."
+                accentColor: root.accentColor
+                lightTheme: root.lightTheme
             }
 
-            Item { Layout.fillWidth: true }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
 
-            PageTabs {
-                tabs: ["Today", "This Week", "This Month"]
-                currentTab: root.selectedPeriod
-                accentColor: root.accentColor
-                onSelected: function(tab) {
-                    root.selectedPeriod = tab
+                PillTabs {
+                    tabs: ["Today", "This Week", "This Month"]
+                    currentTab: root.selectedPeriod
+                    accentColor: root.accentColor
+                    onSelected: function(tab) {
+                        root.selectedPeriod = tab
+                    }
                 }
             }
         }
@@ -222,6 +217,7 @@ Item {
                     TextField {
                         id: activityName
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         placeholderText: "Activity name"
                         color: "#E7EBFF"
                         font.pixelSize: 11
@@ -232,16 +228,17 @@ Item {
                         }
                     }
 
-                    ComboBox {
+                    StyledComboBox {
                         id: categoryPicker
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         model: ["Coding", "Health", "Development", "Personal"]
-                        font.pixelSize: 11
                     }
 
                     TextField {
                         id: durationInput
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         placeholderText: "Duration (e.g. 30 min)"
                         text: "30 min"
                         color: "#E7EBFF"
@@ -253,15 +250,19 @@ Item {
                         }
                     }
 
-                    CosmicButton {
+                    PolarisButton {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         text: "Add Activity"
                         accentColor: root.accentColor
                         onClicked: addActivity()
                     }
 
+                    Item { Layout.fillHeight: true }
+
                     Text {
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         text: root.feedback
                         color: root.feedback.indexOf("Couldn't") === 0 ? "#FF9AAB" : "#91A2D8"
                         font.family: "Arial"
