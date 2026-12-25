@@ -1,6 +1,6 @@
 # Changelog
 
-All notable development progress and changes to P.O.L.A.R.I.S. are documented here.
+All notable development progress and changes to P.O.L.A.R.I.S are documented here.
 
 This project is currently in early development. Version numbers will be introduced when official releases are established.
 
@@ -9,7 +9,7 @@ This project is currently in early development. Version numbers will be introduc
 ## [Unreleased] - 2026-12-24
 
 ### Changed
-- Updated the P.O.L.A.R.I.S. meaning to **Personal Organizer for Learning, Activities, Routines, and Independent Scheduling**, emphasizing ownership of your time across learning, activities, and routines.
+- Updated the P.O.L.A.R.I.S meaning to **Personal Organizer for Learning, Activities, Routines, and Independent Scheduling**, emphasizing ownership of your time across learning, activities, and routines.
 - Organized the QML interface into reusable components and separate page files while retaining the existing navigation and home screen behavior.
 
 ### Added
@@ -18,7 +18,7 @@ This project is currently in early development. Version numbers will be introduc
 - Added the application window with an initial dark-themed background.
 - Configured the QML engine to load the interface from the project directory.
 - Added a check to detect whether the QML interface successfully loads.
-- Successfully launched the first working P.O.L.A.R.I.S. desktop window.
+- Successfully launched the first working P.O.L.A.R.I.S desktop window.
 
 ### Technical Foundation
 - Python 3.12.9 configured.
@@ -38,7 +38,7 @@ This project is currently in early development. Version numbers will be introduc
 ## [Unreleased] - 2026-12-23
 
 ### Added
-- Established the P.O.L.A.R.I.S. project identity and acronym:
+- Established the P.O.L.A.R.I.S project identity and acronym:
 
   **Personal Operations for Learning, Analysis, Routines & Intelligent Scheduling**
 

@@ -9,7 +9,7 @@ RowLayout {
 
     ColumnLayout {
         Text {
-            text: "P.O.L.A.R.I.S."
+            text: "P.O.L.A.R.I.S"
             color: "#FFFFFF"
             font.pixelSize: 28
             font.bold: true

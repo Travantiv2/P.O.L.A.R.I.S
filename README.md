@@ -1,4 +1,4 @@
-# P.O.L.A.R.I.S.
+# P.O.L.A.R.I.S
 
 ### Personal Organizer for Learning, Activities, Routines, and Independent Scheduling
 
@@ -6,9 +6,9 @@
 
 ## About
 
-P.O.L.A.R.I.S. is a personal desktop application I'm developing with Python and Qt.
+P.O.L.A.R.I.S is a personal desktop application I'm developing with Python and Qt.
 
-P.O.L.A.R.I.S. is a personal organizer designed to give you full control over your time by keeping your study goals, daily habits, and day-to-day activities in one place.
+P.O.L.A.R.I.S is a personal organizer designed to give you full control over your time by keeping your study goals, daily habits, and day-to-day activities in one place.
 
 The name describes both what you organize and how you manage it:
 
@@ -17,11 +17,11 @@ The name describes both what you organize and how you manage it:
 - **Routines:** Recurring daily or weekly habits.
 - **Independent Scheduling:** Decide how these parts fit into your day, at your own pace and on your own terms.
 
-Like the North Star, P.O.L.A.R.I.S. is intended to be a steady point of reference for what you're learning, doing, and building into a routine, helping you plan without feeling scattered.
+Like the North Star, P.O.L.A.R.I.S is intended to be a steady point of reference for what you're learning, doing, and building into a routine, helping you plan without feeling scattered.
 
 The idea is to create a place where users can manage their daily tasks, organize their schedules, keep track of personal goals, and monitor their progress over time.
 
-I want P.O.L.A.R.I.S. to feel a little different from the typical productivity application. I'm taking inspiration from futuristic interfaces in *Sword Art Online*, *Solo Leveling*, and Marvel's E.D.I.T.H.
+I want P.O.L.A.R.I.S to feel a little different from the typical productivity application. I'm taking inspiration from futuristic interfaces in *Sword Art Online*, *Solo Leveling*, and Marvel's E.D.I.T.H.
 
 Eventually, I'd like to build features such as personal statistics, achievements, experience points, intelligent scheduling, and an assistant that can help users stay organized.
 
@@ -46,7 +46,7 @@ These features will be introduced gradually as development continues.
 
 ## Privacy
 
-One of the main goals is to keep P.O.L.A.R.I.S. local to the user's computer.
+One of the main goals is to keep P.O.L.A.R.I.S local to the user's computer.
 
 Personal information should be stored locally rather than sent to a centralized server. I want users to have control over their information and how it is used.
 
@@ -113,7 +113,7 @@ This list will change as the project develops.
 
 **Development Stage:** Initial Development
 
-P.O.L.A.R.I.S. has successfully launched its first desktop application window using Python, PySide6, and Qt Quick / QML.
+P.O.L.A.R.I.S has successfully launched its first desktop application window using Python, PySide6, and Qt Quick / QML.
 
 The initial application launcher is now configured to:
 
@@ -131,4 +131,4 @@ More features will be added over time.
 
 ---
 
-**P.O.L.A.R.I.S. — Navigate Your Potential.**
+**P.O.L.A.R.I.S — Navigate Your Potential.**

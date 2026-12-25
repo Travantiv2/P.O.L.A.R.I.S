@@ -4,7 +4,7 @@ from PySide6.QtCore import QObject, Slot
 from datetime import datetime
 
 
-# Creates the Python controller for P.O.L.A.R.I.S.
+# Creates the Python controller for P.O.L.A.R.I.S
 # Inheriting from QObject allows it to communicate with Qt and QML.
 class SystemController(QObject):
 
@@ -17,7 +17,7 @@ class SystemController(QObject):
     @Slot()
     def initialize_system(self):
         # Prints a confirmation message in the terminal.
-        print("P.O.L.A.R.I.S. system initialized.")
+        print("P.O.L.A.R.I.S system initialized.")
 
     # Marks this method as available for Qt/QML communication.
     # Returns a greeting based on the current hour.
