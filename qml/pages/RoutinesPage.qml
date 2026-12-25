@@ -14,18 +14,13 @@ Item {
 
     ListModel { id: routineModel }
 
-    // Load routines from local storage or add starter examples.
+    // Load the user's saved routines.
     function loadRoutines() {
         var saved = JSON.parse(systemController.load_collection("routines"))
-        var initial = saved === null ? [
-            { recordId: 1, title: "Morning Routine", frequency: "Daily", time: "7:00 AM", active: true },
-            { recordId: 2, title: "Study Session", frequency: "Weekdays", time: "7:00 PM", active: true },
-            { recordId: 3, title: "Bedtime Routine", frequency: "Daily", time: "11:00 PM", active: true }
-        ] : saved
-        for (var i = 0; i < initial.length; ++i)
-            routineModel.append(initial[i])
         if (saved === null)
-            saveRoutines()
+            return
+        for (var i = 0; i < saved.length; ++i)
+            routineModel.append(saved[i])
     }
 
     function saveRoutines() {

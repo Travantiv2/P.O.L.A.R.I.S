@@ -97,17 +97,11 @@ Item {
 
     function loadEvents() {
         var saved = JSON.parse(systemController.load_collection("events"))
-        var today = new Date()
-        var initial = saved === null ? [
-            { recordId: 1, title: "Focus Block", eventDate: currentDateKey(), eventTime: "2:00 PM" },
-            { recordId: 2, title: "Project Deadline", eventDate: dateKey(today.getFullYear(), today.getMonth(), today.getDate() + 3), eventTime: "9:00 AM" }
-        ] : saved
-        for (var i = 0; i < initial.length; ++i)
-            eventModel.append(initial[i])
-        if (saved === null)
-            saveEvents()
-        else
-            rebuildCalendar()
+        if (saved !== null) {
+            for (var i = 0; i < saved.length; ++i)
+                eventModel.append(saved[i])
+        }
+        rebuildCalendar()
     }
 
     function addEvent() {

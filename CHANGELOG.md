@@ -6,6 +6,27 @@ This project is currently in early development. Version numbers will be introduc
 
 ---
 
+## [Unreleased] - 2026-12-25
+
+### Added
+- Added a dedicated SQLite module with the initial normalized organizer schema,
+  foreign keys, constraints, indexes, nested transaction support, and clean
+  local database path.
+- Added relational database foundation tests for schema integrity, rollback,
+  foreign-key enforcement, and single active learning timer behavior.
+- Added a checklist-to-batch roadmap and explicit clean-cutover decisions.
+- Added compact local SQLite collection storage for a clean development database.
+- Added a PySide6 deployment configuration for a Windows standalone executable bundle.
+- Added focused tests for collection validation and compact SQLite persistence.
+
+### Changed
+- Updated the Windows build staging to include the dedicated database module.
+- Moved the new clean-start database to `polaris-organizer.db`; existing development
+  database files are not imported.
+- Removed sample organizer records so a new profile starts with empty, user-owned data.
+- Updated the product direction to combine a capable assistant feel, immersive futuristic interfaces, and game-like progression.
+- Updated the README with local data location, executable build instructions, and current development status.
+
 ## [Unreleased] - 2026-12-24
 
 ### Changed

@@ -17,19 +17,13 @@ Item {
         id: activityModel
     }
 
-    // Load persisted activities or seed the first-use list.
+    // Load the user's persisted activities.
     function loadActivities() {
         var saved = JSON.parse(systemController.load_collection("activities"))
-        var initial = saved === null ? [
-            { recordId: 1, title: "Python Practice", category: "Coding", duration: "15 min", period: "Today", completed: false },
-            { recordId: 2, title: "Workout", category: "Health", duration: "30 min", period: "Today", completed: false },
-            { recordId: 3, title: "Project Work", category: "Development", duration: "45 min", period: "Today", completed: false }
-        ] : saved
-
-        for (var i = 0; i < initial.length; ++i)
-            activityModel.append(initial[i])
         if (saved === null)
-            saveActivities()
+            return
+        for (var i = 0; i < saved.length; ++i)
+            activityModel.append(saved[i])
     }
 
     // Save all current activities in the user's local app data.

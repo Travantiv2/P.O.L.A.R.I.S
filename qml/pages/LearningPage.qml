@@ -15,19 +15,13 @@ Item {
     ListModel { id: courseModel }
     ListModel { id: projectModel }
 
-    // Load saved learning plans, using starter examples on first launch.
+    // Load the user's saved learning records.
     function loadCourses() {
         var saved = JSON.parse(systemController.load_collection("courses"))
-        var initial = saved === null ? [
-            { recordId: 1, title: "Python Basics", completed: true, progress: 100 },
-            { recordId: 2, title: "Data Structures", completed: true, progress: 100 },
-            { recordId: 3, title: "Web Development", completed: false, progress: 88 },
-            { recordId: 4, title: "Robotics Fundamentals", completed: false, progress: 0 }
-        ] : saved
-        for (var i = 0; i < initial.length; ++i)
-            courseModel.append(initial[i])
         if (saved === null)
-            saveCourses()
+            return
+        for (var i = 0; i < saved.length; ++i)
+            courseModel.append(saved[i])
     }
 
     function saveCourses() {
@@ -40,14 +34,10 @@ Item {
 
     function loadProjects() {
         var saved = JSON.parse(systemController.load_collection("projects"))
-        var initial = saved === null ? [
-            { recordId: 1, title: "Build a personal portfolio", completed: false },
-            { recordId: 2, title: "Create a study planner", completed: false }
-        ] : saved
-        for (var i = 0; i < initial.length; ++i)
-            projectModel.append(initial[i])
         if (saved === null)
-            saveProjects()
+            return
+        for (var i = 0; i < saved.length; ++i)
+            projectModel.append(saved[i])
     }
 
     function saveProjects() {

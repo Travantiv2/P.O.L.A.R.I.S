@@ -21,7 +21,7 @@ Like the North Star, P.O.L.A.R.I.S is intended to be a steady point of reference
 
 The idea is to create a place where users can manage their daily tasks, organize their schedules, keep track of personal goals, and monitor their progress over time.
 
-I want P.O.L.A.R.I.S to feel a little different from the typical productivity application. I'm taking inspiration from futuristic interfaces in *Sword Art Online*, *Solo Leveling*, and Marvel's E.D.I.T.H.
+P.O.L.A.R.I.S should feel like a blend of the calm, capable assistant presence of J.A.R.V.I.S./E.D.I.T.H., the immersive futuristic interface style of *Sword Art Online*, and the progression and milestone energy of *Solo Leveling*. The goal is to make planning feel focused, responsive, and rewarding—not like managing another spreadsheet.
 
 Eventually, I'd like to build features such as personal statistics, achievements, experience points, intelligent scheduling, and an assistant that can help users stay organized.
 
@@ -59,7 +59,7 @@ The initial development uses:
 - **Python:** Application logic and functionality.
 - **PySide6:** Python bindings for the Qt framework.
 - **Qt Quick / QML:** Desktop interface, layouts, animations, and visual effects.
-- **SQLite:** Planned local database for storing user information.
+- **SQLite:** Compact local database for organizer data, stored in the user's application data folder.
 - **Git and GitHub:** Version control and project development.
 
 Additional technologies may be introduced as the project grows.
@@ -69,7 +69,13 @@ Additional technologies may be introduced as the project grows.
 ```text
 P.O.L.A.R.I.S/
 ├── main.py
+├── database.py
 ├── system_controller.py
+├── build_windows.ps1
+├── pysidedeploy.spec
+├── tests/
+│   ├── test_database.py
+│   └── test_system_controller.py
 ├── qml/
 │   ├── Main.qml
 │   ├── components/
@@ -104,10 +110,28 @@ P.O.L.A.R.I.S/
 │       └── SettingsPage.qml
 ├── README.md
 ├── CHANGELOG.md
+├── ROADMAP.md
 └── requirements.txt
 ```
 
-`main.py` starts the Qt application and loads the main QML window. `system_controller.py` exposes system information and app logic to QML. The QML components contain reusable interface elements, while each page has its own file.
+`main.py` starts the Qt application and loads the main QML window. `database.py` owns the initial relational SQLite schema, connection settings, and transaction boundary. `system_controller.py` currently exposes the existing page persistence while feature services are being implemented. On Windows, the new clean-start database is stored at `%LOCALAPPDATA%\POLARIS\polaris-organizer.db`; the previous development database is not imported. The QML components contain reusable interface elements, while each page has its own file.
+
+## Running and building for Windows
+
+For development, install the dependencies and run the Python entry point:
+
+```powershell
+python -m pip install -r requirements.txt
+python main.py
+```
+
+To build a Windows executable with the QML files and assets bundled, run this from the project root in the configured Python environment:
+
+```powershell
+.\build_windows.ps1
+```
+
+The runnable app bundle is written to `dist\P.O.L.A.R.I.S.dist\P.O.L.A.R.I.S.exe`. Keep the `.dist` folder together when moving or sharing the app, since it contains the executable's Qt runtime and bundled resources. The build script stages only app source and assets, keeping the development virtual environment out of the bundle. User data is stored separately from the executable, so rebuilding or moving the app does not overwrite the database.
 
 ## Development Plan
 
@@ -118,12 +142,13 @@ I'm keeping the initial version simple and expanding it as I learn more.
 - [x] Create the initial QML interface file.
 - [x] Connect Python to the QML engine.
 - [x] Build and launch the first desktop application window.
-- [ ] Establish communication between Python and QML.
+- [x] Establish communication between Python and QML.
 - [ ] Develop the introductory screen.
 - [ ] Add a basic user onboarding process.
-- [ ] Create a simple dashboard.
-- [ ] Implement basic task management.
-- [ ] Add local data storage.
+- [x] Create the primary application pages and dashboard shell.
+- [x] Add local SQLite persistence for current application data.
+- [x] Configure Windows executable packaging.
+- [ ] Implement complete task, schedule, and learning workflows.
 - [ ] Introduce scheduling and goal tracking.
 - [ ] Expand into progression and analytics.
 - [ ] Explore intelligent assistance.
@@ -132,9 +157,9 @@ This list will change as the project develops.
 
 ## Current Status
 
-**Development Stage:** Initial Development
+**Development Stage:** Interface Development and Application Architecture
 
-P.O.L.A.R.I.S has successfully launched its first desktop application window using Python, PySide6, and Qt Quick / QML.
+P.O.L.A.R.I.S has a working Python, PySide6, and Qt Quick / QML desktop application with primary organizer pages, local SQLite persistence, and configured Windows executable packaging.
 
 The initial application launcher is now configured to:
 
@@ -144,7 +169,7 @@ The initial application launcher is now configured to:
 - Check whether the interface loaded successfully.
 - Start the application's event loop.
 
-The next development milestone is establishing communication between Python and QML. This will allow the interface to interact with Python functionality as the application grows.
+The next milestone is building out reliable organizer workflows on top of the local database, then expanding into onboarding, progression, and assistant features.
 
 I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 
