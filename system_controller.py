@@ -1,7 +1,7 @@
 
 # Imports
 from PySide6.QtCore import QObject, Slot
-from datetime import datetime, date, timedelta
+from datetime import datetime
 
 
 # Creates the Python controller for P.O.L.A.R.I.S.

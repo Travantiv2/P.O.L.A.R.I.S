@@ -1,10 +1,10 @@
 {
-  "title": "P.O.L.A.R.I.S. - Personal Operations System",
-  "description": "A Python desktop application designed to help users manage daily tasks, schedules, personal goals, and progress. Built with a focus on local data storage, privacy, and gradual expansion into intelligent personal assistance.",
+  "title": "P.O.L.A.R.I.S. - Personal Organizer for Learning, Activities, Routines, and Independent Scheduling",
+  "description": "A Python desktop organizer designed to help users manage learning goals, everyday activities, and recurring routines with independent scheduling. Built with a focus on local data storage and privacy.",
   "category": "Python",
   "year": 2026,
   "status": "In Progress",
-  "technologies": ["Python", "Tkinter", "SQLite"],
+  "technologies": ["Python", "PySide6", "Qt Quick / QML", "SQLite"],
   "icon": "orbit",
   "live_url": "https://github.com/Travantiv2/P.O.L.A.R.I.S."
 }

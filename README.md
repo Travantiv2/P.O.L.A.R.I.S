@@ -64,6 +64,30 @@ The initial development uses:
 
 Additional technologies may be introduced as the project grows.
 
+## Project Structure
+
+```text
+P.O.L.A.R.I.S/
+├── main.py
+├── system_controller.py
+├── qml/
+│   ├── Main.qml
+│   ├── components/
+│   │   ├── Header.qml
+│   │   └── Navigation.qml
+│   └── pages/
+│       ├── HomePage.qml
+│       ├── LearningPage.qml
+│       ├── ActivitiesPage.qml
+│       ├── RoutinesPage.qml
+│       └── InsightsPage.qml
+├── README.md
+├── CHANGELOG.md
+└── requirements.txt
+```
+
+`main.py` starts the Qt application and loads the main QML window. `system_controller.py` exposes system information and app logic to QML. The QML components contain reusable interface elements, while each page has its own file.
+
 ## Development Plan
 
 I'm keeping the initial version simple and expanding it as I learn more.
