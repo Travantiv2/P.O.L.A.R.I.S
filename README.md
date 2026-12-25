@@ -188,20 +188,22 @@ Implemented and verified so far:
 - Human-readable activity date/time entry in the selected date/time format and
   profile time zone. Dates persist as UTC, and ambiguous or nonexistent
   daylight-saving transition times are rejected with an actionable error.
-- Relational learning subjects and courses with validation, status/progress,
-  archive/restore, history, subject selection, and safeguards that preserve
-  courses linked to lessons, goals, or study sessions.
+- Relational learning subjects, courses, and goals with validation,
+  status/progress, archive/restore, history, and linked-record safeguards.
+- Persisted learning sessions with focus/break timing, pause/resume and restart
+  recovery, manual study logs, notes/reflections, searchable history, and
+  UTC-based today/week/month/year focus totals.
 - Focused Python tests and an offscreen QML startup smoke test.
 
 The checklist is being completed in batches tracked in [ROADMAP.md](ROADMAP.md).
-By strict batch count, 2 of 17 roadmap batches are complete; the learning batch
-is underway. A rough roadmap-weighted estimate is about 20% overall, not an
-exact completed-checkbox percentage because the checklist does not track
-completion and roadmap batches differ in size. The generic collection store is
-now limited to routines and events pending their cutover. A temporary
-standalone EXE built from earlier current sources launched and created an
-integrity-checked SQLite database; the existing bundle was deliberately left
-untouched and must be refreshed for release.
+By strict batch count, 3 of 17 roadmap batches are complete (about 18% by
+batch count; not a checklist-checkbox completion percentage). Batch 4's core
+learning workflows are complete; lesson/module organization, timer reminders,
+and learning-history export remain enhancements. The generic collection store
+is now limited to routines and events pending their cutover. The source app
+launched offscreen against an isolated data directory and created an
+integrity-checked SQLite database. The existing standalone EXE bundle was
+deliberately left untouched and must be refreshed for release.
 
 I'm using this project to improve my Python skills and learn more about desktop application development, QML, software design, and working with databases.
 

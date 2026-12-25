@@ -70,8 +70,7 @@ the Core pre-AI bar:
 - **Batch 3:** subtasks, duplicate/archive/restore, attachments, tags, start and
   due times, activity dependencies, project templates, saved filters, and
   reschedule tracking.
-- **Batch 4:** lesson/module organization, notes/reflections, focused-time and
-  break segments, timer reminders, daily-to-yearly totals, and learning-history
+- **Batch 4:** lesson/module organization, timer reminders, and learning-history
   export.
 - **Batch 5:** interval/custom recurrence, multiple daily occurrences,
   quantity/duration targets, intentional skips, streaks, and consistency
@@ -127,16 +126,19 @@ features it protects.
   subtask links. Actual-time tracking uses one persisted timer at a time and
   records elapsed totals/history. Activity date/time entry is human-readable,
   profile-time-zone-aware, and rejects DST gaps/overlaps.
-- Batch 4 has begun: learning subjects and courses now use a relational
-  service/controller flow with validation, status/progress, history,
-  archive/restore, and a QML subject/course workflow. Course and subject
-  deletion is blocked when it would detach learning goals, lessons, or study
-  sessions. Learning goals, modules/lessons, study timers, and learning-history
-  reporting remain open.
-- The full Python test suite currently passes (37 tests). Source QML and an
-  isolated standalone build were smoke-tested; onboarding, project/subtask,
-  profile/settings, activity/tag/history, clean launch, shutdown, and
-  `PRAGMA integrity_check` behavior were verified.
+- Batch 4 core is implemented: subjects, courses, and learning goals use
+  relational service/controller flows with validation, progress, history, and
+  archive/restore. Study sessions support live focus/break timing, pause/resume,
+  restart recovery, manual logs, notes/reflections, guarded edits/deletion,
+  searchable history, and UTC-bounded today/week/month/year focus totals.
+  Learning history timestamps use the profile's date/time formatting. Course
+  and subject deletion is blocked when it would detach linked learning data.
+  Lesson/module organization, timer reminders, and learning-history export
+  remain enhancements.
+- The full Python test suite passes (42 tests). The Learning page QML lint
+  completes without errors; QML warnings remain. An isolated offscreen source
+  launch stayed running, created a fresh SQLite database, and passed
+  `PRAGMA integrity_check`; the existing standalone bundle was not replaced.
 - The previous `%LOCALAPPDATA%\\POLARIS\\polaris.db` is untouched and not read.
 - The generic collection table/API remains temporary cutover scaffolding for
   routines and events. Activity, preference, project, and learning data have
@@ -145,7 +147,7 @@ features it protects.
 - The existing standalone bundle was not replaced by the validation build.
   The build-and-launch path is verified, but a release rebuild and clean-machine
   acceptance check remain open.
-- `pyside6-qmllint` completes without errors for the updated shell and pages,
+- `pyside6-qmllint` completes without errors for the updated Learning page,
   but reports QML warnings (including unqualified accesses) that remain to be
   addressed as UI quality work.
 

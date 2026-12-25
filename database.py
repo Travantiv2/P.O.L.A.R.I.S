@@ -463,6 +463,8 @@ CREATE INDEX IF NOT EXISTS idx_learning_sessions_start
     ON learning_sessions(started_at_utc);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_one_running_learning_session
     ON learning_sessions(status) WHERE status = 'running';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_open_learning_session_segment
+    ON learning_session_segments(session_id) WHERE ended_at_utc IS NULL;
 CREATE INDEX IF NOT EXISTS idx_goals_status_target
     ON goals(status, target_date);
 CREATE INDEX IF NOT EXISTS idx_milestones_goal_position

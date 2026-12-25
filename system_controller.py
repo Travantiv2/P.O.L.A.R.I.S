@@ -360,6 +360,312 @@ class SystemController(QObject):
             return ""
         return json.dumps(courses, separators=(",", ":"), ensure_ascii=False)
 
+    @Slot(bool, result=str)
+    def list_learning_goals(self, include_archived):
+        try:
+            goals = self._learning_service.list_goals(
+                include_archived=include_archived
+            )
+        except ValueError as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S learning goals: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S learning goals: {error}")
+            self.operationFailed.emit("Learning goals could not be loaded locally.")
+            return ""
+        return json.dumps(goals, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(str, str, str, str, str, str, result=str)
+    def create_learning_goal(
+        self, title, description, subject_id, course_id, priority, target_date
+    ):
+        try:
+            goal_id = self._learning_service.create_goal(
+                title,
+                description,
+                subject_id=subject_id or None,
+                course_id=course_id or None,
+                priority=priority,
+                target_date=target_date or None,
+            )
+        except ValueError as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit("The learning goal could not be saved locally.")
+            return ""
+        self.learningChanged.emit()
+        return goal_id
+
+    @Slot(str, str, str, str, str, str, str, str, int, result=bool)
+    def update_learning_goal(
+        self,
+        goal_id,
+        title,
+        description,
+        subject_id,
+        course_id,
+        priority,
+        target_date,
+        status,
+        progress_percent,
+    ):
+        try:
+            self._learning_service.update_goal(
+                goal_id,
+                title,
+                description,
+                subject_id or None,
+                course_id or None,
+                priority,
+                target_date or None,
+                status,
+                progress_percent,
+            )
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit("The learning goal could not be updated locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, int, result=bool)
+    def set_learning_goal_progress(self, goal_id, progress_percent):
+        try:
+            self._learning_service.set_goal_progress(goal_id, progress_percent)
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S goal progress: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S goal progress: {error}")
+            self.operationFailed.emit("Goal progress could not be saved locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, str, result=bool)
+    def set_learning_goal_status(self, goal_id, status):
+        try:
+            self._learning_service.set_goal_status(goal_id, status)
+        except ValueError as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S goal status: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not change P.O.L.A.R.I.S goal status: {error}")
+            self.operationFailed.emit("The learning goal status could not be saved.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def delete_learning_goal(self, goal_id):
+        try:
+            self._learning_service.delete_goal(goal_id)
+        except ValueError as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S learning goal: {error}")
+            self.operationFailed.emit("The learning goal could not be deleted locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(result=str)
+    def get_active_learning_session(self):
+        try:
+            session = self._learning_service.get_active_session()
+        except (ValueError, sqlite3.Error) as error:
+            qWarning(f"Could not retrieve the active P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The active study session could not be loaded.")
+            return ""
+        return json.dumps(session, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(int, result=str)
+    def list_learning_sessions(self, limit):
+        try:
+            sessions = self._learning_service.list_sessions(limit=limit)
+        except ValueError as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S study sessions: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S study sessions: {error}")
+            self.operationFailed.emit("Study sessions could not be loaded locally.")
+            return ""
+        return json.dumps(sessions, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(result=str)
+    def get_learning_summary(self):
+        try:
+            summary = self._learning_service.get_learning_summary()
+        except (ValueError, sqlite3.Error) as error:
+            qWarning(f"Could not retrieve P.O.L.A.R.I.S learning summary: {error}")
+            self.operationFailed.emit("Learning totals could not be loaded locally.")
+            return ""
+        return json.dumps(summary, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(str, str, str, str, result=str)
+    def start_learning_session(self, subject_id, course_id, goal_id, notes):
+        try:
+            session_id = self._learning_service.start_session(
+                subject_id=subject_id or None,
+                course_id=course_id or None,
+                learning_goal_id=goal_id or None,
+                notes=notes,
+            )
+        except ValueError as error:
+            qWarning(f"Could not start P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not start P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The study session could not be started locally.")
+            return ""
+        self.learningChanged.emit()
+        return session_id
+
+    @Slot(int, str, str, str, str, str, result=str)
+    def log_learning_session(
+        self, duration_minutes, subject_id, course_id, goal_id, notes, reflection
+    ):
+        try:
+            session_id = self._learning_service.log_session(
+                duration_minutes,
+                subject_id=subject_id or None,
+                course_id=course_id or None,
+                learning_goal_id=goal_id or None,
+                notes=notes,
+                reflection=reflection,
+            )
+        except ValueError as error:
+            qWarning(f"Could not log P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not log P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The study session could not be logged locally.")
+            return ""
+        self.learningChanged.emit()
+        return session_id
+
+    @Slot(str, result=bool)
+    def pause_learning_session(self, session_id):
+        return self._change_learning_session(
+            session_id, self._learning_service.pause_session, "pause"
+        )
+
+    @Slot(str, result=bool)
+    def resume_learning_session(self, session_id):
+        return self._change_learning_session(
+            session_id, self._learning_service.resume_session, "resume"
+        )
+
+    @Slot(str, result=bool)
+    def start_learning_break(self, session_id):
+        return self._change_learning_session(
+            session_id, self._learning_service.start_break, "start a break"
+        )
+
+    @Slot(str, result=bool)
+    def end_learning_break(self, session_id):
+        return self._change_learning_session(
+            session_id, self._learning_service.end_break, "end a break"
+        )
+
+    @Slot(str, result=bool)
+    def stop_learning_session(self, session_id):
+        return self._change_learning_session(
+            session_id, self._learning_service.stop_session, "stop"
+        )
+
+    def _change_learning_session(self, session_id, operation, action):
+        try:
+            operation(session_id)
+        except ValueError as error:
+            qWarning(f"Could not {action} the P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not {action} the P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The study session could not be updated locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, str, str, result=bool)
+    def update_learning_session(self, session_id, notes, reflection):
+        try:
+            self._learning_service.update_session(session_id, notes, reflection)
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The study session could not be updated locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, str, str, int, result=bool)
+    def update_manual_learning_session(
+        self, session_id, notes, reflection, duration_minutes
+    ):
+        try:
+            self._learning_service.update_session(
+                session_id, notes, reflection, duration_minutes
+            )
+        except ValueError as error:
+            qWarning(f"Could not edit P.O.L.A.R.I.S manual study log: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not edit P.O.L.A.R.I.S manual study log: {error}")
+            self.operationFailed.emit("The manual study log could not be updated.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def delete_learning_session(self, session_id):
+        try:
+            self._learning_service.delete_session(session_id)
+        except ValueError as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S study session: {error}")
+            self.operationFailed.emit("The study session could not be deleted locally.")
+            return False
+        self.learningChanged.emit()
+        return True
+
+    @Slot(str, result=str)
+    def list_learning_session_history(self, session_id):
+        try:
+            history = self._learning_service.list_session_history(session_id)
+        except ValueError as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S study-session history: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not list P.O.L.A.R.I.S study-session history: {error}")
+            self.operationFailed.emit("Study-session history could not be loaded.")
+            return ""
+        return json.dumps(history, separators=(",", ":"), ensure_ascii=False)
+
     @Slot(str, str, result=str)
     def create_learning_subject(self, name, description):
         try:

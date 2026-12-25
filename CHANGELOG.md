@@ -31,6 +31,9 @@ This project is currently in early development. Version numbers will be introduc
   of one active timer at a time, and automatic stop on completion or archive.
 - Added relational learning subject/course services with validated status,
   progress, archive/restore, history, and linked-record deletion safeguards.
+- Added relational learning goals and persisted study-session lifecycle
+  operations, including focus/break timing, pause/resume, manual logs,
+  reflections, searchable history, and UTC focus summaries.
 - Added focused profile/settings, activity, learning, project, and controller tests.
 
 ### Changed
@@ -46,6 +49,10 @@ This project is currently in early development. Version numbers will be introduc
 - Moved the Learning page's project workflow to the relational project service.
 - Replaced the Learning page's generic course collection with relational
   subject/course workflows and removed courses from the collection API.
+- Expanded Learning with goal management, resumable study sessions, break
+  tracking, manual study logs, session history, and focus summaries.
+- Moved the Learning page's subject-management workflow into its Subjects tab
+  and display session-history timestamps in the profile's date/time format.
 - Updated Insights to read relational activity and course records.
 - Replaced raw activity ISO timestamp entry with settings-formatted local
   date/time input that converts through the profile time zone and rejects

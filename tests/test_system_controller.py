@@ -243,6 +243,64 @@ class SystemControllerStorageTests(unittest.TestCase):
                 self.assertEqual(
                     json.loads(controller.list_courses())[0]["progress_percent"], 100
                 )
+                goal_id = controller.create_learning_goal(
+                    "Learn constellations",
+                    "Identify five.",
+                    subject_id,
+                    course_id,
+                    "high",
+                    "2027-01-31",
+                )
+                self.assertTrue(goal_id)
+                self.assertEqual(
+                    json.loads(controller.list_learning_goals(False))[0]["id"],
+                    goal_id,
+                )
+                self.assertTrue(controller.set_learning_goal_progress(goal_id, 40))
+                session_id = controller.start_learning_session(
+                    "", course_id, goal_id, "Review star charts"
+                )
+                self.assertTrue(session_id)
+                self.assertEqual(
+                    json.loads(controller.get_active_learning_session())["id"],
+                    session_id,
+                )
+                self.assertTrue(controller.pause_learning_session(session_id))
+                self.assertEqual(
+                    json.loads(controller.get_active_learning_session()), None
+                )
+                self.assertTrue(controller.resume_learning_session(session_id))
+                self.assertTrue(controller.stop_learning_session(session_id))
+                self.assertTrue(
+                    controller.update_learning_session(
+                        session_id, "Updated notes", "Good review."
+                    )
+                )
+                history = json.loads(
+                    controller.list_learning_session_history(session_id)
+                )
+                self.assertIn("paused", [entry["action"] for entry in history])
+                manual_id = controller.log_learning_session(
+                    30, "", course_id, goal_id, "Manual review", "Useful."
+                )
+                self.assertTrue(manual_id)
+                self.assertTrue(
+                    controller.update_manual_learning_session(
+                        manual_id, "Edited manual review", "More useful.", 20
+                    )
+                )
+                manual_record = next(
+                    session
+                    for session in json.loads(controller.list_learning_sessions(100))
+                    if session["id"] == manual_id
+                )
+                self.assertEqual(manual_record["elapsed_seconds"], 1200)
+                self.assertGreater(
+                    json.loads(controller.get_learning_summary())[
+                        "total_focus_seconds"
+                    ],
+                    0,
+                )
                 self.assertFalse(controller.save_collection("courses", "[]"))
                 self.assertEqual(controller.load_collection("courses"), "null")
                 self.assertFalse(controller.create_learning_subject(" ", ""))

@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from database import Database
 from services.learning_service import LearningService, LearningRecordNotFoundError
@@ -148,6 +149,195 @@ class LearningServiceTests(unittest.TestCase):
             self.service.update_course(
                 course_id, subject_id, "Color Theory", "", "", "in_progress", 101
             )
+
+    def test_goal_progress_links_and_session_history_safeguard(self):
+        subject_id = self.service.create_subject("Robotics")
+        course_id = self.service.create_course(subject_id, "Control Systems")
+        goal_id = self.service.create_goal(
+            "Finish the control systems course",
+            "Complete each module.",
+            subject_id=subject_id,
+            course_id=course_id,
+            priority="high",
+            target_date="2027-01-31",
+        )
+        goal = self.service.list_goals()[0]
+        self.assertEqual(goal["id"], goal_id)
+        self.assertEqual(goal["course_title"], "Control Systems")
+        self.assertEqual(goal["priority"], "high")
+
+        self.service.update_goal(
+            goal_id,
+            "Master control theory",
+            "Include practice problems.",
+            subject_id,
+            course_id,
+            "urgent",
+            "2027-02-01",
+            "active",
+            35,
+        )
+        self.service.set_goal_progress(goal_id, 100)
+        completed = self.service.list_goals()[0]
+        self.assertEqual(completed["status"], "completed")
+        self.assertEqual(completed["progress_percent"], 100)
+        self.assertIsNotNone(completed["completed_at"])
+        self.service.set_goal_progress(goal_id, 35)
+        self.assertEqual(self.service.list_goals()[0]["status"], "active")
+
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T10:00:00.000000Z",
+        ):
+            session_id = self.service.start_session(
+                course_id=course_id, learning_goal_id=goal_id
+            )
+        with self.assertRaisesRegex(ValueError, "study-session history"):
+            self.service.delete_goal(goal_id)
+
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T10:01:00.000000Z",
+        ):
+            self.service.stop_session(session_id)
+        self.service.delete_session(session_id)
+        self.service.delete_goal(goal_id)
+        self.assertEqual(self.service.list_goals(), [])
+
+    def test_running_session_survives_restart_and_pause_resume_accumulates_focus(self):
+        session_id = self._start_session_at("2026-12-25T09:00:00.000000Z")
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:05:00.000000Z",
+        ), self.assertRaisesRegex(ValueError, "running study session"):
+            self.service.start_session()
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T08:59:00.000000Z",
+        ), self.assertRaisesRegex(ValueError, "clock moved backwards"):
+            self.service.pause_session(session_id)
+        active = self.service.get_active_session()
+        self.assertIsNotNone(active)
+        assert active is not None
+        self.assertEqual(active["id"], session_id)
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:10:00.000000Z",
+        ):
+            self.service.pause_session(session_id)
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:30:00.000000Z",
+        ):
+            self.service.resume_session(session_id)
+
+        database_path = self.database.path
+        self.database.close()
+        self.database = Database(database_path)
+        self.service = LearningService(self.database)
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:50:00.000000Z",
+        ):
+            active = self.service.get_active_session()
+        assert active is not None
+        self.assertEqual(active["id"], session_id)
+        self.assertEqual(active["elapsed_seconds"], 1800)
+
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T10:00:00.000000Z",
+        ):
+            self.service.stop_session(session_id)
+            session = self.service.list_sessions()[0]
+            summary = self.service.get_learning_summary()
+        self.assertEqual(session["status"], "stopped")
+        self.assertEqual(session["elapsed_seconds"], 2400)
+        self.assertEqual(summary["today_focus_seconds"], 2400)
+        self.assertEqual(
+            [row["action"] for row in self.service.list_session_history(session_id)],
+            ["started", "paused", "resumed", "stopped"],
+        )
+        with self.assertRaisesRegex(ValueError, "manually logged"):
+            self.service.update_session(
+                session_id, "", "", duration_minutes=10
+            )
+
+    def test_focus_and_break_segments_exclude_break_time_from_totals(self):
+        session_id = self._start_session_at("2026-12-25T09:00:00.000000Z")
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:15:00.000000Z",
+        ):
+            self.service.start_break(session_id)
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:30:00.000000Z",
+        ):
+            active = self.service.get_active_session()
+            assert active is not None
+            self.assertEqual(active["active_segment_type"], "break")
+            self.assertEqual(active["elapsed_seconds"], 900)
+            self.service.end_break(session_id)
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T09:45:00.000000Z",
+        ):
+            self.service.stop_session(session_id)
+            summary = self.service.get_learning_summary()
+        self.assertEqual(summary["total_focus_seconds"], 1800)
+        self.assertEqual(summary["today_focus_seconds"], 1800)
+
+    def test_manual_session_validation_editing_and_delete_history(self):
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2026-12-25T12:00:00.000000Z",
+        ):
+            session_id = self.service.log_session(
+                45, notes="Practice", reflection="Focused work."
+            )
+        session = self.service.list_sessions()[0]
+        self.assertEqual(session["elapsed_seconds"], 2700)
+        self.assertEqual(session["started_at_utc"], "2026-12-25T11:15:00.000000Z")
+        self.service.update_session(
+            session_id, "Revised notes", "Good focus.", duration_minutes=30
+        )
+        updated = self.service.list_sessions()[0]
+        self.assertEqual(updated["notes"], "Revised notes")
+        self.assertEqual(updated["elapsed_seconds"], 1800)
+        self.assertEqual(updated["started_at_utc"], "2026-12-25T11:30:00.000000Z")
+        with self.assertRaisesRegex(ValueError, "1 to 1440"):
+            self.service.log_session(0)
+        self.service.delete_session(session_id)
+        actions = [
+            row["action"]
+            for row in self.database.connection.execute(
+                """
+                SELECT action FROM record_history
+                WHERE record_type = 'learning_session' AND record_id = ?
+                ORDER BY occurred_at, id
+                """,
+                (session_id,),
+            )
+        ]
+        self.assertEqual(set(actions), {"manual_log", "updated", "deleted"})
+
+    def test_focus_totals_split_sessions_at_utc_day_month_and_year_boundaries(self):
+        with patch(
+            "services.learning_service._utc_now",
+            return_value="2027-01-01T00:15:00.000000Z",
+        ):
+            self.service.log_session(30)
+            summary = self.service.get_learning_summary()
+        self.assertEqual(summary["total_focus_seconds"], 1800)
+        self.assertEqual(summary["today_focus_seconds"], 900)
+        self.assertEqual(summary["week_focus_seconds"], 1800)
+        self.assertEqual(summary["month_focus_seconds"], 900)
+        self.assertEqual(summary["year_focus_seconds"], 900)
+
+    def _start_session_at(self, timestamp):
+        with patch("services.learning_service._utc_now", return_value=timestamp):
+            return self.service.start_session()
 
 
 if __name__ == "__main__":
