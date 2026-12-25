@@ -14,6 +14,7 @@ app = QGuiApplication([])
 engine = QQmlApplicationEngine()
 engine.rootContext().setContextProperty("systemController", system_controller)
 
+
 # Finds the main project directory
 project_folder = Path(__file__).parent
 
