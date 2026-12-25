@@ -1,5 +1,6 @@
 
 import QtQuick
+import "../components"
 
 Item {
     id: root
@@ -8,6 +9,7 @@ Item {
     property string currentTime: ""
 
     // GREETING
+
     Column {
         anchors.top: parent.top
         anchors.left: parent.left
@@ -45,106 +47,18 @@ Item {
     }
 
     // NORTH STAR EMBLEM
-    Item {
+
+    NorthStar {
         id: northStar
 
-        width: 300
-        height: 300
+        emblemSize: 300
 
         anchors.centerIn: parent
         anchors.verticalCenterOffset: 20
-
-        // Outer orbital ring
-        Rectangle {
-            width: 270
-            height: 270
-
-            anchors.centerIn: parent
-
-            radius: width / 2
-            color: "transparent"
-
-            border.color: "#667547E8"
-            border.width: 1
-
-            RotationAnimation on rotation {
-                from: 0
-                to: 360
-                duration: 60000
-                loops: Animation.Infinite
-            }
-        }
-
-        // Inner orbital ring
-        Rectangle {
-            width: 220
-            height: 220
-
-            anchors.centerIn: parent
-
-            radius: width / 2
-            color: "transparent"
-
-            border.color: "#663989F5"
-            border.width: 1
-
-            RotationAnimation on rotation {
-                from: 360
-                to: 0
-                duration: 45000
-                loops: Animation.Infinite
-            }
-        }
-
-        // Soft outer star glow
-        Text {
-            text: "✦"
-
-            anchors.centerIn: parent
-
-            color: "#7547E8"
-            font.pixelSize: 115
-
-            opacity: 0.18
-
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-
-                NumberAnimation {
-                    to: 0.35
-                    duration: 2200
-                }
-
-                NumberAnimation {
-                    to: 0.18
-                    duration: 2200
-                }
-            }
-        }
-
-        // Central North Star
-        Text {
-            text: "✦"
-
-            anchors.centerIn: parent
-
-            color: "#FFFFFF"
-            font.pixelSize: 76
-        }
-
-        // Small center point
-        Rectangle {
-            width: 7
-            height: 7
-
-            anchors.centerIn: parent
-
-            radius: width / 2
-            color: "#BCA8FF"
-        }
     }
 
     // EMBLEM LABEL
+  
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: northStar.bottom

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1000" height="1000" viewBox="0 0 1000 1000">
+
+    <defs>
+        <linearGradient id="violetBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset=".32" stop-color="#C6A7FF"/>
+            <stop offset=".68" stop-color="#7547E8"/>
+            <stop offset="1" stop-color="#3989F5"/>
+        </linearGradient>
+
+        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset=".5" stop-color="#B7B5C9"/>
+            <stop offset="1" stop-color="#3989F5"/>
+        </linearGradient>
+
+        <radialGradient id="core">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset=".25" stop-color="#D9C8FF"/>
+            <stop offset="1" stop-color="#7547E8" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+
+    <!-- Compass rings -->
+    <g fill="none" stroke="url(#violetBlue)">
+        <circle cx="500" cy="500" r="390" stroke-width="4"/>
+        <circle cx="500" cy="500" r="360" stroke-width="2"/>
+        <circle cx="500" cy="500" r="315"
+                stroke-width="2" stroke-dasharray="5 14"/>
+        <circle cx="500" cy="500" r="280" stroke-width="2"/>
+    </g>
+
+    <!-- Orbital ellipses -->
+    <g fill="none" stroke="url(#violetBlue)" stroke-width="4">
+        <ellipse cx="500" cy="500" rx="455" ry="170"
+                 transform="rotate(-32 500 500)"/>
+        <ellipse cx="500" cy="500" rx="455" ry="170"
+                 transform="rotate(32 500 500)"
+                 opacity=".55"/>
+    </g>
+
+    <!-- Compass ticks -->
+    <g stroke="#D9D1FF" stroke-width="3" opacity=".85">
+        <path d="M500 90 V145 M500 855 V910"/>
+        <path d="M90 500 H145 M855 500 H910"/>
+        <path d="M210 210 L250 250"/>
+        <path d="M790 210 L750 250"/>
+        <path d="M210 790 L250 750"/>
+        <path d="M790 790 L750 750"/>
+    </g>
+
+    <!-- Main eight-pointed star -->
+    <path d="
+        M500 150
+        L565 395
+        L790 270
+        L665 435
+        L850 500
+        L665 565
+        L790 730
+        L565 605
+        L500 850
+        L435 605
+        L210 730
+        L335 565
+        L150 500
+        L335 435
+        L210 270
+        L435 395 Z"
+        fill="#11142C"
+        stroke="url(#violetBlue)"
+        stroke-width="7"
+        stroke-linejoin="round"/>
+
+    <!-- Star facets -->
+    <g stroke="url(#metal)" stroke-width="3"
+       stroke-linejoin="round">
+
+        <path d="M500 150 L500 500 L435 395 Z"
+              fill="#3989F5" fill-opacity=".55"/>
+
+        <path d="M500 150 L565 395 L500 500 Z"
+              fill="#7547E8" fill-opacity=".55"/>
+
+        <path d="M790 270 L500 500 L665 435 Z"
+              fill="#3989F5" fill-opacity=".4"/>
+
+        <path d="M850 500 L500 500 L665 565 Z"
+              fill="#7547E8" fill-opacity=".5"/>
+
+        <path d="M790 730 L500 500 L565 605 Z"
+              fill="#3989F5" fill-opacity=".4"/>
+
+        <path d="M500 850 L500 500 L435 605 Z"
+              fill="#7547E8" fill-opacity=".55"/>
+
+        <path d="M210 730 L500 500 L335 565 Z"
+              fill="#3989F5" fill-opacity=".4"/>
+
+        <path d="M150 500 L500 500 L335 435 Z"
+              fill="#7547E8" fill-opacity=".5"/>
+
+        <path d="M210 270 L500 500 L435 395 Z"
+              fill="#3989F5" fill-opacity=".4"/>
+    </g>
+
+    <!-- Central energy -->
+    <circle cx="500" cy="500" r="100" fill="url(#core)"/>
+
+    <path d="M500 440 L535 500 L500 560 L465 500 Z"
+          fill="#FFFFFF"
+          stroke="#C6A7FF"
+          stroke-width="4"/>
+
+    <circle cx="500" cy="500" r="9" fill="#FFFFFF"/>
+
+    <!-- Cardinal points -->
+    <g fill="#151426" stroke="url(#violetBlue)" stroke-width="4">
+        <path d="M500 65 L520 100 L500 135 L480 100 Z"/>
+        <path d="M500 865 L520 900 L500 935 L480 900 Z"/>
+        <path d="M65 500 L100 480 L135 500 L100 520 Z"/>
+        <path d="M865 500 L900 480 L935 500 L900 520 Z"/>
+    </g>
+
+    <!-- Energy nodes -->
+    <g fill="#FFFFFF">
+        <circle cx="240" cy="240" r="7"/>
+        <circle cx="760" cy="240" r="7"/>
+        <circle cx="240" cy="760" r="7"/>
+        <circle cx="760" cy="760" r="7"/>
+        <circle cx="500" cy="100" r="5"/>
+        <circle cx="500" cy="900" r="5"/>
+    </g>
+
+</svg>
