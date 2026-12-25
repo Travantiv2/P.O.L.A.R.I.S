@@ -11,34 +11,102 @@ Item {
     property bool lightTheme: false
     property string searchQuery: ""
     property string selectedFilter: "Open"
+    property string sortBy: "due_date"
+    property bool sortDescending: false
+    property var projectNames: ["No project"]
+    property var projectIds: [""]
+    property var parentActivityNames: ["No parent"]
+    property var parentActivityIds: [""]
     property string editingId: ""
     property string feedback: ""
     property bool feedbackError: false
     property string historyText: ""
+    property string activityTimeZone: ""
+    property string dateTimeExample: ""
+    property string activeTimerActivityId: ""
+    property double timerTick: Date.now()
 
     ListModel {
         id: activityModel
     }
 
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.timerTick = Date.now()
+    }
+
+    function loadProjects() {
+        const selectedProjectId = root.projectIds[projectPicker.currentIndex] || ""
+        const serialized = systemController.list_projects()
+        if (serialized.length === 0)
+            return
+        const saved = JSON.parse(serialized)
+        const names = ["No project"]
+        const ids = [""]
+        for (let i = 0; i < saved.length; ++i) {
+            names.push(String(saved[i].title))
+            ids.push(String(saved[i].id))
+        }
+        root.projectNames = names
+        root.projectIds = ids
+        projectPicker.currentIndex = Math.max(0, ids.indexOf(selectedProjectId))
+    }
+
     function loadActivities() {
-        const saved = JSON.parse(systemController.list_activities())
+        const selectedParentId =
+                root.parentActivityIds[parentActivityPicker.currentIndex] || ""
+        const timerSerialized = systemController.get_active_activity_timer()
+        if (timerSerialized.length === 0)
+            return
+        const activeTimer = JSON.parse(timerSerialized)
+        root.activeTimerActivityId = activeTimer ? String(activeTimer.activity_id) : ""
+        const serialized = systemController.query_activities(
+                    root.sortBy, root.sortDescending)
+        if (serialized.length === 0)
+            return
+        const saved = JSON.parse(serialized)
         activityModel.clear()
-        for (let i = 0; i < saved.length; ++i)
+        const parentNames = ["No parent"]
+        const parentIds = [""]
+        for (let i = 0; i < saved.length; ++i) {
             activityModel.append({
                 recordId: String(saved[i].id),
                 title: String(saved[i].title),
                 description: String(saved[i].description),
                 notes: String(saved[i].notes),
                 category: String(saved[i].category || "Uncategorized"),
+                tagsText: saved[i].tags.join(", "),
+                projectId: String(saved[i].project_id || ""),
+                projectTitle: String(saved[i].project_title || ""),
+                parentActivityId: String(saved[i].parent_activity_id || ""),
+                parentTitle: String(saved[i].parent_title || ""),
                 priority: String(saved[i].priority),
                 startsAt: String(saved[i].starts_at_utc || ""),
                 dueAt: String(saved[i].due_at_utc || ""),
+                startsAtDisplay: saved[i].starts_at_utc
+                                 ? systemController.format_activity_datetime(
+                                       String(saved[i].starts_at_utc)) : "",
+                dueAtDisplay: saved[i].due_at_utc
+                              ? systemController.format_activity_datetime(
+                                    String(saved[i].due_at_utc)) : "",
                 estimatedMinutes: saved[i].estimated_minutes === null
                                   ? 0 : Number(saved[i].estimated_minutes),
+                actualSeconds: Number(saved[i].actual_seconds),
+                activeTimerStartedAt: String(
+                    saved[i].active_timer_started_at_utc || ""),
                 status: String(saved[i].status),
                 completed: saved[i].status === "completed",
                 overdue: Boolean(saved[i].is_overdue)
             })
+            parentNames.push(String(saved[i].title))
+            parentIds.push(String(saved[i].id))
+        }
+        root.parentActivityNames = parentNames
+        root.parentActivityIds = parentIds
+        parentActivityPicker.currentIndex =
+                Math.max(0, parentIds.indexOf(selectedParentId))
     }
 
     function filteredStatus(status) {
@@ -63,6 +131,7 @@ Item {
         return query.length === 0
                 || activity.title.toLowerCase().indexOf(query) >= 0
                 || activity.category.toLowerCase().indexOf(query) >= 0
+                || activity.tagsText.toLowerCase().indexOf(query) >= 0
                 || activity.description.toLowerCase().indexOf(query) >= 0
                 || activity.notes.toLowerCase().indexOf(query) >= 0
     }
@@ -76,15 +145,41 @@ Item {
             activityName.text = activity.title
             descriptionInput.text = activity.description
             notesInput.text = activity.notes
+            tagsInput.text = activity.tagsText
+            projectPicker.currentIndex = Math.max(
+                        0, root.projectIds.indexOf(activity.projectId))
+            parentActivityPicker.currentIndex = Math.max(
+                        0, root.parentActivityIds.indexOf(activity.parentActivityId))
             categoryInput.text = activity.category === "Uncategorized"
                     ? "" : activity.category
             priorityPicker.currentIndex = priorityPicker.model.indexOf(activity.priority)
-            startsAtInput.text = activity.startsAt
-            dueAtInput.text = activity.dueAt
+            startsAtInput.text = activity.startsAt.length > 0
+                    ? systemController.format_activity_datetime(activity.startsAt) : ""
+            dueAtInput.text = activity.dueAt.length > 0
+                    ? systemController.format_activity_datetime(activity.dueAt) : ""
             durationInput.text = activity.estimatedMinutes > 0
                     ? String(activity.estimatedMinutes) : ""
             return
         }
+    }
+
+    function refreshDateTimePresentation() {
+        root.activityTimeZone = systemController.get_activity_time_zone()
+        root.dateTimeExample = systemController.get_activity_datetime_example()
+    }
+
+    function activityDurationLabel(recordedSeconds, startedAt) {
+        let seconds = recordedSeconds
+        if (startedAt.length > 0) {
+            const startMilliseconds = Date.parse(startedAt)
+            if (!isNaN(startMilliseconds))
+                seconds += Math.max(0, Math.floor((root.timerTick - startMilliseconds) / 1000))
+        }
+        if (seconds < 60)
+            return seconds + "s"
+        const hours = Math.floor(seconds / 3600)
+        const minutes = Math.floor((seconds % 3600) / 60)
+        return hours > 0 ? hours + "h " + minutes + "m" : minutes + "m"
     }
 
     function showActivityHistory(recordId) {
@@ -93,8 +188,10 @@ Item {
             return
         const history = JSON.parse(serialized)
         root.historyText = history.map(function(event) {
-            return event.action + " · "
-                    + event.occurred_at.replace("T", " ").replace("Z", " UTC")
+            return event.action
+                    + (event.details.length > 0 ? " · " + event.details : "")
+                    + " · "
+                    + systemController.format_activity_datetime(event.occurred_at)
         }).join("\n")
         activityHistory.open()
     }
@@ -112,9 +209,13 @@ Item {
             description: descriptionInput.text.trim(),
             notes: notesInput.text.trim(),
             category: categoryInput.text.trim(),
+            tags: tagsInput.text.split(","),
+            project_id: root.projectIds[projectPicker.currentIndex] || null,
+            parent_activity_id:
+                root.parentActivityIds[parentActivityPicker.currentIndex] || null,
             priority: priorityPicker.currentText,
-            starts_at_utc: startsAtInput.text.trim(),
-            due_at_utc: dueAtInput.text.trim(),
+            starts_at_local: startsAtInput.text.trim(),
+            due_at_local: dueAtInput.text.trim(),
             estimated_minutes: estimateText.length > 0 ? Number(estimateText) : null
         }
     }
@@ -148,6 +249,9 @@ Item {
         activityName.clear()
         descriptionInput.clear()
         notesInput.clear()
+        tagsInput.clear()
+        projectPicker.currentIndex = 0
+        parentActivityPicker.currentIndex = 0
         startsAtInput.clear()
         dueAtInput.clear()
         durationInput.clear()
@@ -174,11 +278,33 @@ Item {
         }
     }
 
-    Component.onCompleted: loadActivities()
+    function toggleActivityTimer(recordId) {
+        if (root.activeTimerActivityId === recordId)
+            systemController.stop_activity_timer(recordId)
+        else
+            systemController.start_activity_timer(recordId)
+    }
+
+    Component.onCompleted: {
+        refreshDateTimePresentation()
+        loadProjects()
+        loadActivities()
+    }
 
     Connections {
         target: systemController
         function onActivitiesChanged() {
+            root.loadActivities()
+        }
+        function onProjectsChanged() {
+            root.loadProjects()
+        }
+        function onProfileChanged() {
+            root.refreshDateTimePresentation()
+            root.loadActivities()
+        }
+        function onSettingsChanged() {
+            root.refreshDateTimePresentation()
             root.loadActivities()
         }
         function onOperationFailed(message) {
@@ -253,7 +379,6 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                Item { Layout.fillWidth: true }
 
                 PillTabs {
                     tabs: ["Open", "Completed", "Archived", "All"]
@@ -261,6 +386,36 @@ Item {
                     accentColor: root.accentColor
                     onSelected: function(tab) {
                         root.selectedFilter = tab
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: "Sort"
+                    color: "#AEB8D8"
+                    font.family: "Arial"
+                    font.pixelSize: 10
+                }
+
+                StyledComboBox {
+                    id: sortPicker
+                    Layout.preferredWidth: 118
+                    model: ["Due date", "Priority", "Created date", "Title"]
+                    Accessible.name: "Sort activities by"
+                    onActivated: function(index) {
+                        root.sortBy = ["due_date", "priority", "created_date", "title"][index]
+                        root.loadActivities()
+                    }
+                }
+
+                ToolButton {
+                    text: root.sortDescending ? "↓" : "↑"
+                    Accessible.name: root.sortDescending
+                                    ? "Sort descending" : "Sort ascending"
+                    onClicked: {
+                        root.sortDescending = !root.sortDescending
+                        root.loadActivities()
                     }
                 }
             }
@@ -292,10 +447,17 @@ Item {
                         required property string description
                         required property string notes
                         required property string category
+                        required property string tagsText
+                        required property string projectTitle
+                        required property string parentTitle
                         required property string priority
                         required property string startsAt
                         required property string dueAt
+                        required property string startsAtDisplay
+                        required property string dueAtDisplay
                         required property int estimatedMinutes
+                        required property int actualSeconds
+                        required property string activeTimerStartedAt
                         required property string status
                         required property bool completed
                         required property bool overdue
@@ -304,6 +466,7 @@ Item {
                             root.matchesSearch({
                                 title: title,
                                 category: category,
+                                tagsText: tagsText,
                                 description: description,
                                 notes: notes
                             })
@@ -337,8 +500,19 @@ Item {
                                 Text {
                                     text: category + " · " + priority
                                           + (estimatedMinutes > 0 ? " · " + estimatedMinutes + " min" : "")
-                                          + (dueAt.length > 0
-                                             ? " · Due " + dueAt.replace("T", " ").replace("Z", " UTC")
+                                          + (tagsText.length > 0 ? " · #" + tagsText.replace(/, /g, " #") : "")
+                                          + (projectTitle.length > 0 ? " · " + projectTitle : "")
+                                          + (parentTitle.length > 0 ? " · Subtask of " + parentTitle : "")
+                                          + (startsAtDisplay.length > 0
+                                             ? " · Starts " + startsAtDisplay
+                                             : "")
+                                          + (dueAtDisplay.length > 0
+                                             ? " · Due " + dueAtDisplay
+                                             : "")
+                                          + (actualSeconds > 0 || activeTimerStartedAt.length > 0
+                                             ? " · Actual "
+                                               + root.activityDurationLabel(
+                                                   actualSeconds, activeTimerStartedAt)
                                              : "")
                                     color: "#8F9BBE"
                                     font.family: "Arial"
@@ -410,6 +584,17 @@ Item {
                                 text: "◷"
                                 Accessible.name: "View history for " + title
                                 onClicked: root.showActivityHistory(recordId)
+                            }
+
+                            ToolButton {
+                                text: activeTimerStartedAt.length > 0 ? "■" : "▶"
+                                Accessible.name: activeTimerStartedAt.length > 0
+                                                ? "Stop timer for " + title
+                                                : "Start timer for " + title
+                                enabled: activeTimerStartedAt.length > 0
+                                         || (root.activeTimerActivityId.length === 0
+                                             && (status === "open" || status === "in_progress"))
+                                onClicked: root.toggleActivityTimer(recordId)
                             }
 
                             ToolButton {
@@ -506,6 +691,33 @@ Item {
                         }
                     }
 
+                    TextField {
+                        id: tagsInput
+                        Layout.fillWidth: true
+                        placeholderText: "Tags (comma-separated, optional)"
+                        color: "#E7EBFF"
+                        font.pixelSize: 11
+                        background: Rectangle {
+                            radius: 7
+                            color: "#080D21"
+                            border.color: "#29376B"
+                        }
+                    }
+
+                    StyledComboBox {
+                        id: projectPicker
+                        Layout.fillWidth: true
+                        model: root.projectNames
+                        Accessible.name: "Project"
+                    }
+
+                    StyledComboBox {
+                        id: parentActivityPicker
+                        Layout.fillWidth: true
+                        model: root.parentActivityNames
+                        Accessible.name: "Parent activity"
+                    }
+
                     StyledComboBox {
                         id: priorityPicker
                         Layout.fillWidth: true
@@ -517,11 +729,12 @@ Item {
                     TextField {
                         id: startsAtInput
                         Layout.fillWidth: true
-                        placeholderText: "Start ISO 8601 time (optional)"
+                        placeholderText: "Start date/time (e.g. " + root.dateTimeExample + ")"
                         color: "#E7EBFF"
                         font.pixelSize: 10
                         ToolTip.visible: hovered
-                        ToolTip.text: "Include a time-zone offset, for example 2026-12-25T09:00:00-05:00."
+                        ToolTip.text: "Enter local time for " + root.activityTimeZone
+                                      + ". Leave blank if not applicable."
                         background: Rectangle {
                             radius: 7
                             color: "#080D21"
@@ -532,16 +745,27 @@ Item {
                     TextField {
                         id: dueAtInput
                         Layout.fillWidth: true
-                        placeholderText: "Due ISO 8601 time (optional)"
+                        placeholderText: "Due date/time (e.g. " + root.dateTimeExample + ")"
                         color: "#E7EBFF"
                         font.pixelSize: 10
                         ToolTip.visible: hovered
-                        ToolTip.text: "Include a time-zone offset, for example 2026-12-25T11:00:00-05:00."
+                        ToolTip.text: "Enter local time for " + root.activityTimeZone
+                                      + ". Leave blank if not applicable."
                         background: Rectangle {
                             radius: 7
                             color: "#080D21"
                             border.color: "#29376B"
                         }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Times use " + root.activityTimeZone
+                              + ". DST transition times are rejected."
+                        color: "#8F9BBE"
+                        font.family: "Arial"
+                        font.pixelSize: 9
+                        wrapMode: Text.Wrap
                     }
 
                     TextField {

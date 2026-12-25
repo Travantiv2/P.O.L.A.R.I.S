@@ -25,6 +25,17 @@ class SystemControllerStorageTests(unittest.TestCase):
                     json.loads(controller.list_activities())[0]["title"],
                     "Controller activity",
                 )
+                controller.create_activity(json.dumps({"title": "Zulu"}))
+                controller.create_activity(json.dumps({"title": "Alpha"}))
+                self.assertEqual(
+                    [
+                        activity["title"]
+                        for activity in json.loads(
+                            controller.query_activities("title", False)
+                        )
+                    ],
+                    ["Alpha", "Controller activity", "Zulu"],
+                )
                 self.assertEqual(
                     json.loads(controller.list_activity_history(activity_id))[0][
                         "action"
@@ -38,6 +49,155 @@ class SystemControllerStorageTests(unittest.TestCase):
                 )
                 self.assertFalse(controller.complete_activity("missing-activity"))
                 self.assertTrue(failures)
+            finally:
+                controller.close()
+
+    def test_activity_dates_use_profile_timezone_and_reject_dst_transitions(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            controller = SystemController(
+                database_file=Path(temporary_directory) / "polaris.db"
+            )
+            failures = []
+            controller.operationFailed.connect(failures.append)
+            try:
+                self.assertTrue(
+                    controller.complete_onboarding(
+                        "Local User", "America/New_York", "Auto", "#7547E8"
+                    )
+                )
+                self.assertEqual(
+                    controller.get_activity_datetime_example(),
+                    "December 25, 2026 9:00 AM",
+                )
+                activity_id = controller.create_activity(
+                    json.dumps(
+                        {
+                            "title": "Local appointment",
+                            "starts_at_local": "December 25, 2026 9:00 AM",
+                            "due_at_local": "December 25, 2026 11:00 AM",
+                        }
+                    )
+                )
+                activity = json.loads(controller.get_activity(activity_id))
+                self.assertEqual(
+                    activity["starts_at_utc"], "2026-12-25T14:00:00.000000Z"
+                )
+                self.assertEqual(
+                    controller.format_activity_datetime(activity["starts_at_utc"]),
+                    "December 25, 2026 9:00 AM",
+                )
+
+                for local_time in (
+                    "March 8, 2026 2:30 AM",
+                    "November 1, 2026 1:30 AM",
+                ):
+                    with self.subTest(local_time=local_time):
+                        self.assertEqual(
+                            controller.create_activity(
+                                json.dumps(
+                                    {
+                                        "title": "Invalid transition time",
+                                        "starts_at_local": local_time,
+                                    }
+                                )
+                            ),
+                            "",
+                        )
+                        self.assertIn("ambiguous or invalid", failures[-1])
+
+                self.assertTrue(
+                    controller.save_settings(
+                        json.dumps(
+                            {
+                                "date_format": "year_month_day",
+                                "time_format": "24-hour",
+                            }
+                        )
+                    )
+                )
+                self.assertEqual(
+                    controller.format_activity_datetime(activity["starts_at_utc"]),
+                    "2026-12-25 09:00",
+                )
+                self.assertTrue(
+                    controller.create_activity(
+                        json.dumps(
+                            {
+                                "title": "Open form after settings change",
+                                "starts_at_local": "December 25, 2026 9:00 AM",
+                            }
+                        )
+                    )
+                )
+            finally:
+                controller.close()
+
+    def test_activity_timer_controller_slots_expose_and_stop_the_active_timer(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            controller = SystemController(
+                database_file=Path(temporary_directory) / "polaris.db"
+            )
+            try:
+                activity_id = controller.create_activity(
+                    json.dumps({"title": "Timed activity"})
+                )
+                self.assertTrue(controller.start_activity_timer(activity_id))
+                timer = json.loads(controller.get_active_activity_timer())
+                self.assertEqual(timer["activity_id"], activity_id)
+                self.assertIsNotNone(
+                    json.loads(controller.get_activity(activity_id))[
+                        "active_timer_started_at_utc"
+                    ]
+                )
+                self.assertTrue(controller.stop_activity_timer(activity_id))
+                self.assertIsNone(json.loads(controller.get_active_activity_timer()))
+                self.assertIsNone(
+                    json.loads(controller.get_activity(activity_id))[
+                        "active_timer_started_at_utc"
+                    ]
+                )
+            finally:
+                controller.close()
+
+    def test_project_slots_use_relational_storage_and_remove_generic_collection_access(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            controller = SystemController(
+                database_file=Path(temporary_directory) / "polaris.db"
+            )
+            try:
+                project_id = controller.create_project("  Relational project  ", "")
+                self.assertTrue(project_id)
+                self.assertEqual(
+                    json.loads(controller.list_projects())[0]["title"],
+                    "Relational project",
+                )
+                self.assertTrue(controller.set_project_completed(project_id, True))
+                self.assertEqual(
+                    json.loads(controller.list_projects())[0]["status"], "completed"
+                )
+                self.assertTrue(
+                    controller.update_project(project_id, "Updated project", "Details")
+                )
+                updated = json.loads(controller.list_projects())[0]
+                self.assertEqual(updated["title"], "Updated project")
+                self.assertEqual(updated["description"], "Details")
+                failures = []
+                controller.operationFailed.connect(failures.append)
+                activity_id = controller.create_activity(
+                    json.dumps(
+                        {"title": "Project activity", "project_id": project_id}
+                    )
+                )
+                self.assertTrue(activity_id)
+                self.assertFalse(controller.delete_project(project_id))
+                self.assertIn("activities", failures[-1])
+                self.assertEqual(
+                    json.loads(controller.list_projects())[0]["activity_count"], 1
+                )
+                self.assertTrue(controller.delete_activity(activity_id))
+                self.assertTrue(controller.delete_project(project_id))
+                self.assertEqual(json.loads(controller.list_projects()), [])
+                self.assertFalse(controller.save_collection("projects", "[]"))
             finally:
                 controller.close()
 

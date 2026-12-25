@@ -454,6 +454,9 @@ CREATE INDEX IF NOT EXISTS idx_activities_project
     ON activities(project_id);
 CREATE INDEX IF NOT EXISTS idx_activity_time_activity
     ON activity_time_entries(activity_id, started_at_utc);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_running_activity_timer
+    ON activity_time_entries ((1))
+    WHERE started_at_utc IS NOT NULL AND ended_at_utc IS NULL;
 CREATE INDEX IF NOT EXISTS idx_courses_subject_status
     ON courses(subject_id, status);
 CREATE INDEX IF NOT EXISTS idx_learning_sessions_start

@@ -4,15 +4,19 @@ import sqlite3
 from PySide6.QtCore import (
     QObject,
     Property,
+    QDate,
     QDateTime,
+    QTime,
     QTimeZone,
     Signal,
     Slot,
+    Qt,
     qWarning,
 )
 
 from database import Database
 from services.activity_service import ActivityService
+from services.project_service import ProjectService
 from services.settings_service import ProfileService, SettingsService
 
 DATE_FORMATS = {
@@ -25,15 +29,18 @@ DATE_FORMATS = {
 class SystemController(QObject):
     operationFailed = Signal(str)
     profileChanged = Signal()
+    settingsChanged = Signal()
     activitiesChanged = Signal()
+    projectsChanged = Signal()
 
-    COLLECTIONS = {"routines", "events", "courses", "projects"}
+    COLLECTIONS = {"routines", "events", "courses"}
 
     def __init__(self, database_file=None):
         super().__init__()
         self._database = Database(database_file)
         self._connection = self._database.connection
         self._activity_service = ActivityService(self._database)
+        self._project_service = ProjectService(self._database)
         self._settings_service = SettingsService(self._database)
         self._profile_service = ProfileService(self._database)
         try:
@@ -83,6 +90,7 @@ class SystemController(QObject):
             qWarning(f"Could not save P.O.L.A.R.I.S settings: {error}")
             self.operationFailed.emit("Settings could not be saved to local storage.")
             return False
+        self.settingsChanged.emit()
         return True
 
     @Slot(result=bool)
@@ -93,6 +101,7 @@ class SystemController(QObject):
             qWarning(f"Could not reset P.O.L.A.R.I.S settings: {error}")
             self.operationFailed.emit("Settings could not be reset.")
             return False
+        self.settingsChanged.emit()
         return True
 
     @Slot(result=str)
@@ -133,12 +142,106 @@ class SystemController(QObject):
         self.profileChanged.emit()
         return True
 
+    def _activity_time_zone(self):
+        profile = self._profile_service.get_profile()
+        time_zone_id = (
+            profile["time_zone"] if profile is not None else self.get_local_time_zone()
+        )
+        return QTimeZone(time_zone_id.encode("utf-8"))
+
+    def _activity_datetime_formats(self):
+        settings = self._settings_service.get_settings()
+        date_format_key = settings["date_format"]
+        if not isinstance(date_format_key, str) or date_format_key not in DATE_FORMATS:
+            raise ValueError("The saved activity date format is invalid.")
+        time_format_key = settings["time_format"]
+        if time_format_key == "12-hour":
+            time_format = "h:mm AP"
+        elif time_format_key == "24-hour":
+            time_format = "HH:mm"
+        else:
+            raise ValueError("The saved activity time format is invalid.")
+        return DATE_FORMATS[date_format_key], time_format
+
+    def _activity_datetime_pattern(self):
+        date_format, time_format = self._activity_datetime_formats()
+        return f"{date_format} {time_format}"
+
+    def _parse_formatted_activity_datetime(self, value):
+        current_formats = self._activity_datetime_formats()
+        supported_formats = [current_formats]
+        for date_format in DATE_FORMATS.values():
+            for time_format in ("h:mm AP", "HH:mm"):
+                if (date_format, time_format) not in supported_formats:
+                    supported_formats.append((date_format, time_format))
+        for date_format, time_format in supported_formats:
+            if time_format == "h:mm AP":
+                try:
+                    date_text, time_value, meridiem = value.rsplit(" ", 2)
+                except ValueError:
+                    continue
+                time_text = f"{time_value} {meridiem}"
+            else:
+                try:
+                    date_text, time_text = value.rsplit(" ", 1)
+                except ValueError:
+                    continue
+            date = QDate.fromString(date_text, date_format)
+            time = QTime.fromString(time_text, time_format)
+            if date.isValid() and time.isValid():
+                return date, time
+        return None
+
+    @Slot(result=str)
+    def get_activity_time_zone(self):
+        return self._activity_time_zone().id().toStdString()
+
+    @Slot(result=str)
+    def get_activity_datetime_example(self):
+        example = QDateTime(
+            QDate(2026, 12, 25),
+            QTime(9, 0),
+            self._activity_time_zone(),
+            QDateTime.TransitionResolution.Reject,
+        )
+        return example.toString(self._activity_datetime_pattern())
+
+    @Slot(str, result=str)
+    def format_activity_datetime(self, utc_value):
+        if not utc_value:
+            return ""
+        parsed = QDateTime.fromString(utc_value, Qt.DateFormat.ISODateWithMs)
+        if not parsed.isValid():
+            message = "A saved activity date and time is invalid."
+            qWarning(message)
+            self.operationFailed.emit(message)
+            return ""
+        return parsed.toTimeZone(self._activity_time_zone()).toString(
+            self._activity_datetime_pattern()
+        )
+
     @Slot(result=str)
     def list_activities(self):
         try:
             activities = self._activity_service.list_activities()
         except sqlite3.Error as error:
             qWarning(f"Could not retrieve P.O.L.A.R.I.S activities: {error}")
+            self.operationFailed.emit("Activities could not be loaded from local storage.")
+            return ""
+        return json.dumps(activities, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(str, bool, result=str)
+    def query_activities(self, sort_by, descending):
+        try:
+            activities = self._activity_service.list_activities(
+                sort_by=sort_by, descending=descending, limit=500
+            )
+        except ValueError as error:
+            qWarning(f"Invalid P.O.L.A.R.I.S activity query: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not query P.O.L.A.R.I.S activities: {error}")
             self.operationFailed.emit("Activities could not be loaded from local storage.")
             return ""
         return json.dumps(activities, separators=(",", ":"), ensure_ascii=False)
@@ -156,6 +259,77 @@ class SystemController(QObject):
             self.operationFailed.emit("Activity history could not be loaded locally.")
             return ""
         return json.dumps(history, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(result=str)
+    def list_projects(self):
+        try:
+            projects = self._project_service.list_projects()
+        except sqlite3.Error as error:
+            qWarning(f"Could not retrieve P.O.L.A.R.I.S projects: {error}")
+            self.operationFailed.emit("Projects could not be loaded from local storage.")
+            return ""
+        return json.dumps(projects, separators=(",", ":"), ensure_ascii=False)
+
+    @Slot(str, str, result=str)
+    def create_project(self, title, description):
+        try:
+            project_id = self._project_service.create_project(title, description)
+        except ValueError as error:
+            qWarning(f"Invalid P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit(str(error))
+            return ""
+        except sqlite3.Error as error:
+            qWarning(f"Could not create P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit("The project could not be saved locally.")
+            return ""
+        self.projectsChanged.emit()
+        return project_id
+
+    @Slot(str, bool, result=bool)
+    def set_project_completed(self, project_id, completed):
+        try:
+            self._project_service.set_project_completed(project_id, completed)
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit("The project could not be updated locally.")
+            return False
+        self.projectsChanged.emit()
+        return True
+
+    @Slot(str, str, str, result=bool)
+    def update_project(self, project_id, title, description):
+        try:
+            self._project_service.update_project(project_id, title, description)
+        except ValueError as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not update P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit("The project could not be updated locally.")
+            return False
+        self.projectsChanged.emit()
+        self.activitiesChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def delete_project(self, project_id):
+        try:
+            self._project_service.delete_project(project_id)
+        except ValueError as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not delete P.O.L.A.R.I.S project: {error}")
+            self.operationFailed.emit("The project could not be deleted locally.")
+            return False
+        self.projectsChanged.emit()
+        return True
 
     @Slot(str, result=str)
     def get_activity(self, activity_id):
@@ -210,6 +384,46 @@ class SystemController(QObject):
         return True
 
     @Slot(str, result=bool)
+    def start_activity_timer(self, activity_id):
+        try:
+            self._activity_service.start_activity_timer(activity_id)
+        except ValueError as error:
+            qWarning(f"Could not start P.O.L.A.R.I.S activity timer: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not start P.O.L.A.R.I.S activity timer: {error}")
+            self.operationFailed.emit("The activity timer could not be started locally.")
+            return False
+        self.activitiesChanged.emit()
+        return True
+
+    @Slot(str, result=bool)
+    def stop_activity_timer(self, activity_id):
+        try:
+            self._activity_service.stop_activity_timer(activity_id)
+        except ValueError as error:
+            qWarning(f"Could not stop P.O.L.A.R.I.S activity timer: {error}")
+            self.operationFailed.emit(str(error))
+            return False
+        except sqlite3.Error as error:
+            qWarning(f"Could not stop P.O.L.A.R.I.S activity timer: {error}")
+            self.operationFailed.emit("The activity timer could not be stopped locally.")
+            return False
+        self.activitiesChanged.emit()
+        return True
+
+    @Slot(result=str)
+    def get_active_activity_timer(self):
+        try:
+            timer = self._activity_service.get_active_activity_timer()
+        except sqlite3.Error as error:
+            qWarning(f"Could not retrieve P.O.L.A.R.I.S activity timer: {error}")
+            self.operationFailed.emit("The active timer could not be loaded locally.")
+            return ""
+        return json.dumps(timer, separators=(",", ":"))
+
+    @Slot(str, result=bool)
     def complete_activity(self, activity_id):
         return self._run_activity_action(
             lambda: self._activity_service.complete_activity(activity_id),
@@ -259,12 +473,50 @@ class SystemController(QObject):
         self.activitiesChanged.emit()
         return duplicate_id
 
-    @staticmethod
-    def _parse_activity_payload(serialized_activity):
+    def _parse_activity_payload(self, serialized_activity):
         payload = json.loads(serialized_activity)
         if not isinstance(payload, dict):
             raise ValueError("Activity data must be an object.")
+        for field, label in (
+            ("starts_at", "Start date and time"),
+            ("due_at", "Due date and time"),
+        ):
+            local_field = f"{field}_local"
+            utc_field = f"{field}_utc"
+            if utc_field in payload:
+                raise ValueError(
+                    f"{label} must be entered as a local date and time."
+                )
+            value = payload.pop(local_field, None)
+            payload[utc_field] = self._normalize_activity_datetime(value, label)
         return payload
+
+    def _normalize_activity_datetime(self, value, field_name):
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError(f"{field_name} must be text.")
+        normalized = value.strip()
+        if not normalized:
+            return None
+        parsed = self._parse_formatted_activity_datetime(normalized)
+        if parsed is None:
+            example = self.get_activity_datetime_example()
+            raise ValueError(f"{field_name} must match this format: {example}.")
+        date, time = parsed
+        time_zone = self._activity_time_zone()
+        local_datetime = QDateTime(
+            date,
+            time,
+            time_zone,
+            QDateTime.TransitionResolution.Reject,
+        )
+        if not local_datetime.isValid():
+            raise ValueError(
+                f"{field_name} is ambiguous or invalid in "
+                f"{time_zone.id().toStdString()}. Choose another local time."
+            )
+        return local_datetime.toUTC().toString(Qt.DateFormat.ISODateWithMs)
 
     def _run_activity_action(self, action, name):
         try:

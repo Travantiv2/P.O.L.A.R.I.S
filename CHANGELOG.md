@@ -21,8 +21,15 @@ This project is currently in early development. Version numbers will be introduc
 - Added local profile and settings services, first-run onboarding, and a
   settings experience backed by individual SQLite values.
 - Added a relational activity service with validation, filtering/search,
-  lifecycle actions, activity-history recording, and a user-facing history view.
-- Added focused profile/settings, activity-service, and controller tests.
+  lifecycle actions, activity-history recording, a user-facing history view,
+  normalized tags, and selectable sorting.
+- Added relational project persistence and validation for project status and
+  activity/subtask relationships.
+- Added relational project editing and confirmed deletion, with deletion blocked
+  while activities remain linked and project changes recorded in history.
+- Added persisted activity timers with elapsed totals, timer history, enforcement
+  of one active timer at a time, and automatic stop on completion or archive.
+- Added focused profile/settings, activity, project, and controller tests.
 
 ### Changed
 - Updated the Windows build staging to include the dedicated database module.
@@ -32,10 +39,16 @@ This project is currently in early development. Version numbers will be introduc
 - Updated the product direction to combine a capable assistant feel, immersive futuristic interfaces, and game-like progression.
 - Updated the README with local data location, executable build instructions, and current development status.
 - Replaced the activity page's collection persistence with the activity service,
-  and removed activities and preferences from the generic collection API.
+  and removed activities, preferences, and projects from the generic
+  collection API.
+- Moved the Learning page's project workflow to the relational project service.
+- Replaced raw activity ISO timestamp entry with settings-formatted local
+  date/time input that converts through the profile time zone and rejects
+  ambiguous or nonexistent daylight-saving times.
 - Updated the Windows build staging and deployment configuration for the
-  service package and onboarding page. The executable has not yet been rebuilt
-  from this work.
+  service package and onboarding page. A temporary standalone build launched
+  successfully and created an integrity-checked local database; the existing
+  bundle was left untouched.
 
 ## [Unreleased] - 2026-12-24
 

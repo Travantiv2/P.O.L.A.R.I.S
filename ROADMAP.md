@@ -113,26 +113,32 @@ features it protects.
   criteria, and explicit no-import/no-migration decision.
 - Batch 1 has a normalized initial relational schema, connection lifecycle,
   constraints, indexes, nested transactions, and focused integrity tests.
-  Packaging and clean-launch checks remain before this batch is complete.
+  A temporary standalone EXE built from current sources launched, created its
+  fresh local database, passed SQLite integrity checks, and closed cleanly;
+  the existing bundle was preserved.
 - Batch 2 has first-run local profile onboarding, profile/time-zone handling,
   appearance and planning settings, reset behavior, and error feedback.
   Shared-shell/accessibility checks and cutover of remaining pages are still
   outstanding.
 - Batch 3 has a relational activity service and service-backed Activities
   page with validated CRUD/lifecycle actions, search, filters, duplication,
-  and accessible history records. Projects/subtasks, tags, friendly date/time
-  entry, and sort controls remain outstanding.
-- The full Python test suite currently passes (20 tests). The source QML shell
-  was smoke-loaded with an isolated temporary database; onboarding state,
-  profile/settings persistence, activity persistence, and
-  `PRAGMA integrity_check` were verified.
+  accessible history records, normalized tags, selectable sorting, relational
+  projects with edit/delete and linked-activity deletion safeguards, and
+  subtask links. Actual-time tracking uses one persisted timer at a time and
+  records elapsed totals/history. Activity date/time entry is human-readable,
+  profile-time-zone-aware, and rejects DST gaps/overlaps.
+- The full Python test suite currently passes (31 tests). Source QML and an
+  isolated standalone build were smoke-tested; onboarding, project/subtask,
+  profile/settings, activity/tag/history, clean launch, shutdown, and
+  `PRAGMA integrity_check` behavior were verified.
 - The previous `%LOCALAPPDATA%\\POLARIS\\polaris.db` is untouched and not read.
 - The generic collection table/API remains temporary cutover scaffolding for
-  pages not yet moved to feature services. Activity and preference data have
-  been removed from that API; the remaining page cutovers must remove the
-  scaffolding entirely.
-- The packaged standalone bundle has not been rebuilt after the profile,
-  settings, and activity changes; the EXE launch requirement remains open.
+  pages not yet moved to feature services. Activity, preference, and project
+  data have been removed from that API; the remaining page cutovers must remove
+  the scaffolding entirely.
+- The existing standalone bundle was not replaced by the validation build.
+  The build-and-launch path is verified, but a release rebuild and clean-machine
+  acceptance check remain open.
 - `pyside6-qmllint` completes without errors for the updated shell and pages,
   but reports QML warnings (including unqualified accesses) that remain to be
   addressed as UI quality work.

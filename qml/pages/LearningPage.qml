@@ -11,6 +11,8 @@ Item {
     property bool lightTheme: false
     property string selectedTab: "Overview"
     property string feedback: ""
+    property bool feedbackError: false
+    property string editingProjectId: ""
 
     ListModel { id: courseModel }
     ListModel { id: projectModel }
@@ -28,24 +30,28 @@ Item {
         var rows = []
         for (var i = 0; i < courseModel.count; ++i)
             rows.push(courseModel.get(i))
-        if (!systemController.save_collection("courses", JSON.stringify(rows)))
+        if (!systemController.save_collection("courses", JSON.stringify(rows))) {
             feedback = "Couldn't save course progress."
+            feedbackError = true
+        } else {
+            feedbackError = false
+        }
     }
 
     function loadProjects() {
-        var saved = JSON.parse(systemController.load_collection("projects"))
-        if (saved === null)
+        var serialized = systemController.list_projects()
+        if (serialized.length === 0)
             return
+        var saved = JSON.parse(serialized)
+        projectModel.clear()
         for (var i = 0; i < saved.length; ++i)
-            projectModel.append(saved[i])
-    }
-
-    function saveProjects() {
-        var rows = []
-        for (var i = 0; i < projectModel.count; ++i)
-            rows.push(projectModel.get(i))
-        if (!systemController.save_collection("projects", JSON.stringify(rows)))
-            feedback = "Couldn't save projects."
+            projectModel.append({
+                recordId: String(saved[i].id),
+                title: String(saved[i].title),
+                description: String(saved[i].description),
+                activityCount: Number(saved[i].activity_count),
+                completed: saved[i].status === "completed"
+            })
     }
 
     function completedCourses() {
@@ -70,29 +76,101 @@ Item {
         var title = courseName.text.trim()
         if (title.length === 0) {
             feedback = "Enter a course name first."
+            feedbackError = true
             return
         }
         courseModel.append({ recordId: Date.now(), title: title, completed: false, progress: 0 })
         saveCourses()
         courseName.clear()
         feedback = "Course added."
+        feedbackError = false
     }
 
-    function addProject() {
+    function saveProject() {
         var title = projectName.text.trim()
         if (title.length === 0) {
             feedback = "Enter a project name first."
+            feedbackError = true
             return
         }
-        projectModel.append({ recordId: Date.now(), title: title, completed: false })
-        saveProjects()
+        var wasEditing = editingProjectId.length > 0
+        var saved = wasEditing
+                ? systemController.update_project(
+                      editingProjectId, title, projectDescription.text.trim())
+                : systemController.create_project(
+                      title, projectDescription.text.trim()).length > 0
+        if (!saved)
+            return
+        editingProjectId = ""
         projectName.clear()
-        feedback = "Project added."
+        projectDescription.clear()
+        feedback = wasEditing ? "Project updated." : "Project added."
+        feedbackError = false
+    }
+
+    function editProject(projectId) {
+        for (var i = 0; i < projectModel.count; ++i) {
+            var project = projectModel.get(i)
+            if (project.recordId !== projectId)
+                continue
+            editingProjectId = projectId
+            projectName.text = project.title
+            projectDescription.text = project.description
+            return
+        }
+    }
+
+    function cancelProjectEdit() {
+        editingProjectId = ""
+        projectName.clear()
+        projectDescription.clear()
+    }
+
+    function requestProjectDelete(projectId, title) {
+        deleteProjectConfirmation.projectId = projectId
+        deleteProjectConfirmation.projectTitle = title
+        deleteProjectConfirmation.open()
     }
 
     Component.onCompleted: {
         loadCourses()
         loadProjects()
+    }
+
+    Connections {
+        target: systemController
+        function onProjectsChanged() {
+            root.loadProjects()
+        }
+        function onOperationFailed(message) {
+            root.feedback = message
+            root.feedbackError = true
+        }
+    }
+
+    Dialog {
+        id: deleteProjectConfirmation
+        property string projectId: ""
+        property string projectTitle: ""
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: "Delete Project?"
+        standardButtons: Dialog.Yes | Dialog.No
+        contentItem: Text {
+            text: "Delete \"" + deleteProjectConfirmation.projectTitle
+                  + "\"? Projects with linked activities cannot be deleted."
+            color: "#DCE4FF"
+            wrapMode: Text.Wrap
+            width: 360
+        }
+        onAccepted: {
+            if (systemController.delete_project(projectId)) {
+                if (root.editingProjectId === projectId)
+                    root.cancelProjectEdit()
+                root.feedback = "Project deleted."
+                root.feedbackError = false
+            }
+        }
     }
 
     // Page title, section tabs, and their matching content.
@@ -337,7 +415,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: false
                                 text: root.feedback
-                                color: "#91A2D8"
+                                color: root.feedbackError ? "#FF9AAB" : "#91A2D8"
                                 font.family: "Arial"
                                 font.pixelSize: 9
                                 wrapMode: Text.Wrap
@@ -368,25 +446,38 @@ Item {
 
                             delegate: RowLayout {
                                 required property int index
+                                required property string recordId
                                 required property string title
+                                required property int activityCount
                                 required property bool completed
                                 width: projectList.width
-                                height: 34
+                                height: 42
 
                                 CheckBox {
                                     checked: completed
                                     onToggled: {
-                                        projectModel.setProperty(index, "completed", checked)
-                                        saveProjects()
+                                        if (!systemController.set_project_completed(recordId, checked))
+                                            projectModel.setProperty(index, "completed", !checked)
                                     }
                                 }
                                 Text {
-                                    text: title
+                                    text: title + (activityCount > 0
+                                                   ? " · " + activityCount + " activities" : "")
                                     color: completed ? "#7F8BAC" : "#E1E7FF"
                                     font.family: "Arial"
                                     font.pixelSize: 11
                                     font.strikeout: completed
                                     Layout.fillWidth: true
+                                }
+                                ToolButton {
+                                    text: "✎"
+                                    Accessible.name: "Edit project " + title
+                                    onClicked: root.editProject(recordId)
+                                }
+                                ToolButton {
+                                    text: "×"
+                                    Accessible.name: "Delete project " + title
+                                    onClicked: root.requestProjectDelete(recordId, title)
                                 }
                             }
                         }
@@ -396,7 +487,8 @@ Item {
                         Layout.preferredWidth: 1
                         Layout.minimumWidth: 230
                         Layout.fillHeight: true
-                        title: "New Project"
+                        title: root.editingProjectId.length > 0
+                               ? "Edit Project" : "New Project"
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -413,12 +505,44 @@ Item {
                                     border.color: "#29376B"
                                 }
                             }
+                            TextArea {
+                                id: projectDescription
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 75
+                                placeholderText: "Description (optional)"
+                                color: "#E7EBFF"
+                                wrapMode: TextArea.Wrap
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#080D21"
+                                    border.color: projectDescription.activeFocus
+                                                   ? root.accentColor : "#29376B"
+                                }
+                            }
                             PolarisButton {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: false
-                                text: "Add Project"
+                                text: root.editingProjectId.length > 0
+                                      ? "Save Project" : "Add Project"
                                 accentColor: root.accentColor
-                                onClicked: addProject()
+                                onClicked: root.saveProject()
+                            }
+                            PolarisButton {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: false
+                                visible: root.editingProjectId.length > 0
+                                outlined: true
+                                text: "Cancel Edit"
+                                accentColor: root.accentColor
+                                onClicked: root.cancelProjectEdit()
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.feedback
+                                color: root.feedbackError ? "#FF9AAB" : "#91A2D8"
+                                font.family: "Arial"
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
                             }
                             Item { Layout.fillHeight: true }
                         }
