@@ -11,14 +11,18 @@ ApplicationWindow {
     property string currentTime: systemController.get_current_time()
     property string currentDate: systemController.get_current_date()
     property string activePage: "Home"
+    property string searchQuery: ""
+    property string accentColor: "#7547E8"
+    property string themeMode: "Dark"
+    property bool lightTheme: themeMode === "Light"
 
     visible: true
     title: "P.O.L.A.R.I.S"
-    width: 1000
-    height: 650
+    width: 1050
+    height: 570
     minimumWidth: 800
-    minimumHeight: 560
-    color: "#080817"
+    minimumHeight: 520
+    color: lightTheme ? "#E9EDFF" : "#030615"
 
     // GLOBAL COSMIC BACKGROUND
 
@@ -28,60 +32,18 @@ ApplicationWindow {
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: "#080817"
+                color: appWindow.lightTheme ? "#E9EDFF" : "#02040D"
             }
 
             GradientStop {
                 position: 0.5
-                color: "#100D25"
+                color: appWindow.lightTheme ? "#D5DDF7" : "#071126"
             }
 
             GradientStop {
                 position: 1.0
-                color: "#080817"
+                color: appWindow.lightTheme ? "#E9EDFF" : "#02040D"
             }
-        }
-    }
-
-    // Decorative orbital ring in the background
-    Rectangle {
-        width: 650
-        height: 650
-        radius: width / 2
-
-        anchors.centerIn: parent
-
-        color: "transparent"
-        border.color: "#182A7547"
-        border.width: 1
-
-        rotation: 0
-
-        RotationAnimation on rotation {
-            from: 0
-            to: 360
-            duration: 120000
-            loops: Animation.Infinite
-        }
-    }
-
-    // Second, slightly smaller orbital ring
-    Rectangle {
-        width: 510
-        height: 510
-        radius: width / 2
-
-        anchors.centerIn: parent
-
-        color: "transparent"
-        border.color: "#147547E8"
-        border.width: 1
-
-        RotationAnimation on rotation {
-            from: 360
-            to: 0
-            duration: 90000
-            loops: Animation.Infinite
         }
     }
 
@@ -116,9 +78,66 @@ ApplicationWindow {
             x: parent.width * modelData.x
             y: parent.height * modelData.y
 
-            color: "#D9D5FF"
+            color: appWindow.lightTheme ? "#7B72A8" : "#D9D5FF"
             opacity: modelData.opacity
         }
+    }
+
+    Repeater {
+        model: 80
+
+        delegate: Rectangle {
+            property real peakOpacity: 0.22 + (index % 5) * 0.06
+            width: index % 6 === 0 ? 2 : 1
+            height: width
+            radius: width / 2
+            x: parent.width * ((index * 0.61803398875) % 1)
+            y: parent.height * ((index * 0.7548776662) % 1)
+            color: appWindow.lightTheme ? "#6A6592" : "#C9D8FF"
+            opacity: peakOpacity
+
+            SequentialAnimation on opacity {
+                running: appWindow.activePage === "Home"
+                loops: Animation.Infinite
+
+                PauseAnimation {
+                    duration: (index % 9) * 110
+                }
+
+                NumberAnimation {
+                    to: peakOpacity * 0.35
+                    duration: 1100 + (index % 5) * 120
+                    easing.type: Easing.InOutSine
+                }
+
+                NumberAnimation {
+                    to: peakOpacity
+                    duration: 1400 + (index % 4) * 140
+                    easing.type: Easing.InOutSine
+                }
+            }
+        }
+    }
+
+    // SHARED COSMIC FRAME
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 14
+        radius: 24
+        color: "transparent"
+        border.color: appWindow.accentColor
+        border.width: 2
+        opacity: 0.9
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 20
+        radius: 19
+        color: "transparent"
+        border.color: "#252A58"
+        border.width: 1
     }
 
     // APPLICATION HEADER
@@ -129,44 +148,120 @@ ApplicationWindow {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: 32
+        anchors.topMargin: 24
+        anchors.leftMargin: 34
+        anchors.rightMargin: 34
+        height: 48
 
         activePage: appWindow.activePage
+        lightTheme: appWindow.lightTheme
 
         onPageSelected: function(page) {
             appWindow.activePage = page
         }
+
+        onHomeRequested: appWindow.activePage = "Home"
+        onMicrophoneRequested: searchBar.focusInput()
+        onSettingsRequested: appWindow.activePage = "Settings"
     }
 
     // APPLICATION PAGES
 
     StackLayout {
         anchors.top: mainHeader.bottom
-        anchors.topMargin: 40
+        anchors.topMargin: 12
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-
+        anchors.bottom: searchBar.top
+        anchors.bottomMargin: 12
         anchors.leftMargin: 32
         anchors.rightMargin: 32
-        anchors.bottomMargin: 32
 
         currentIndex:
             activePage === "Home" ? 0 :
             activePage === "Learning" ? 1 :
             activePage === "Activities" ? 2 :
-            activePage === "Routines" ? 3 : 4
+            activePage === "Routines" ? 3 :
+            activePage === "Scheduling" ? 4 :
+            activePage === "Insights" ? 5 : 6
 
         HomePage {
             currentDate: appWindow.currentDate
             currentTime: appWindow.currentTime
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+            onPageSelected: function(page) {
+                appWindow.activePage = page
+            }
         }
 
-        LearningPage {}
-        ActivitiesPage {}
-        RoutinesPage {}
-        InsightsPage {}
+        LearningPage {
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+        }
+        ActivitiesPage {
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+            searchQuery: appWindow.searchQuery
+        }
+        RoutinesPage {
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+        }
+        SchedulingPage {
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+        }
+        InsightsPage {
+            accentColor: appWindow.accentColor
+            lightTheme: appWindow.lightTheme
+            onPageSelected: function(page) {
+                appWindow.activePage = page
+            }
+        }
+        SettingsPage {
+            accentColor: appWindow.accentColor
+            themeMode: appWindow.themeMode
+            lightTheme: appWindow.lightTheme
+            onAccentColorSelected: function(color) {
+                appWindow.accentColor = color
+            }
+            onThemeSelected: function(mode) {
+                appWindow.themeMode = mode
+            }
+        }
     }
+
+    // SHARED CENTERED SEARCH BAR
+
+    SearchBar {
+        id: searchBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 28
+        anchors.rightMargin: 28
+        anchors.bottomMargin: 20
+        height: 58
+        accentColor: appWindow.accentColor
+
+        onSubmitted: function(query) {
+            appWindow.searchQuery = query
+            appWindow.activePage = "Activities"
+        }
+    }
+
+    // Restore the saved visual preferences when the application starts.
+    Component.onCompleted: {
+        var savedPreferences = JSON.parse(systemController.load_collection("preferences"))
+        if (savedPreferences !== null) {
+            if (savedPreferences.themeMode)
+                themeMode = String(savedPreferences.themeMode)
+            if (savedPreferences.accentColor)
+                accentColor = String(savedPreferences.accentColor)
+        }
+    }
+
     // LIVE CLOCK
     Timer {
         interval: 1000

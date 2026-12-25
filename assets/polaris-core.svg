@@ -1,104 +1,43 @@
-
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="512" height="512" viewBox="0 0 512 512">
-
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
     <defs>
-        <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#FFFFFF"/>
-            <stop offset="0.35" stop-color="#C9B8FF"/>
-            <stop offset="0.7" stop-color="#7547E8"/>
-            <stop offset="1" stop-color="#3989F5"/>
+            <stop offset=".38" stop-color="#A7CBFF"/>
+            <stop offset=".72" stop-color="#7B6EFF"/>
+            <stop offset="1" stop-color="#37B9FF"/>
         </linearGradient>
-
         <linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#E9E4FF"/>
-            <stop offset="1" stop-color="#3989F5"/>
+            <stop offset="0" stop-color="#F6FAFF"/>
+            <stop offset=".5" stop-color="#91BFFF"/>
+            <stop offset="1" stop-color="#777BFF"/>
         </linearGradient>
-
-        <radialGradient id="center">
+        <radialGradient id="core">
             <stop offset="0" stop-color="#FFFFFF"/>
-            <stop offset="0.45" stop-color="#C6A7FF"/>
-            <stop offset="1" stop-color="#7547E8" stop-opacity="0"/>
+            <stop offset=".5" stop-color="#A9CFFF"/>
+            <stop offset="1" stop-color="#6989FF" stop-opacity="0"/>
         </radialGradient>
     </defs>
 
-    <!-- Outer eight-pointed star silhouette -->
-    <path d="
-        M256 20
-        L300 178
-        L445 67
-        L334 212
-        L492 256
-        L334 300
-        L445 445
-        L300 334
-        L256 492
-        L212 334
-        L67 445
-        L178 300
-        L20 256
-        L178 212
-        L67 67
-        L212 178 Z"
-        fill="#11142C"
-        stroke="url(#star)"
-        stroke-width="5"
-        stroke-linejoin="round"/>
+    <path d="M256 32 L296 203 L414 98 L308 230 L480 256 L308 282 L414 414 L296 309 L256 480 L216 309 L98 414 L204 282 L32 256 L204 230 L98 98 L216 203 Z"
+          fill="#0A1536" stroke="url(#ice)" stroke-width="8" stroke-linejoin="round"/>
 
-    <!-- Inner geometric facets -->
-    <g stroke="url(#facet)"
-       stroke-width="2.5"
-       stroke-linejoin="round">
-
-        <path d="M256 20 L256 256 L212 178 Z"
-              fill="#3989F5" fill-opacity=".55"/>
-
-        <path d="M256 20 L300 178 L256 256 Z"
-              fill="#7547E8" fill-opacity=".55"/>
-
-        <path d="M445 67 L256 256 L334 212 Z"
-              fill="#3989F5" fill-opacity=".4"/>
-
-        <path d="M492 256 L256 256 L334 300 Z"
-              fill="#7547E8" fill-opacity=".5"/>
-
-        <path d="M445 445 L256 256 L300 334 Z"
-              fill="#3989F5" fill-opacity=".45"/>
-
-        <path d="M256 492 L256 256 L212 334 Z"
-              fill="#7547E8" fill-opacity=".55"/>
-
-        <path d="M67 445 L256 256 L178 300 Z"
-              fill="#3989F5" fill-opacity=".4"/>
-
-        <path d="M20 256 L256 256 L178 212 Z"
-              fill="#7547E8" fill-opacity=".5"/>
-
-        <path d="M67 67 L256 256 L212 178 Z"
-              fill="#3989F5" fill-opacity=".35"/>
+    <g stroke="url(#facet)" stroke-width="3" stroke-linejoin="round">
+        <path d="M256 32 L256 256 L216 203 Z" fill="#91BFFF" fill-opacity=".72"/>
+        <path d="M256 32 L296 203 L256 256 Z" fill="#777BFF" fill-opacity=".66"/>
+        <path d="M414 98 L256 256 L308 230 Z" fill="#70B7FF" fill-opacity=".56"/>
+        <path d="M480 256 L256 256 L308 282 Z" fill="#8396FF" fill-opacity=".62"/>
+        <path d="M414 414 L256 256 L296 309 Z" fill="#5FA9FF" fill-opacity=".58"/>
+        <path d="M256 480 L256 256 L216 309 Z" fill="#777BFF" fill-opacity=".68"/>
+        <path d="M98 414 L256 256 L204 282 Z" fill="#70B7FF" fill-opacity=".54"/>
+        <path d="M32 256 L256 256 L204 230 Z" fill="#9292FF" fill-opacity=".62"/>
     </g>
 
-    <!-- Facet boundaries -->
-    <g fill="none" stroke="#FFFFFF" stroke-opacity=".65"
-       stroke-width="1.5">
-        <path d="M256 20 V256"/>
-        <path d="M445 67 L256 256"/>
-        <path d="M492 256 H256"/>
-        <path d="M445 445 L256 256"/>
-        <path d="M256 492 V256"/>
-        <path d="M67 445 L256 256"/>
-        <path d="M20 256 H256"/>
-        <path d="M67 67 L256 256"/>
-    </g>
-
-    <!-- Luminous center -->
-    <circle cx="256" cy="256" r="75"
-            fill="url(#center)"/>
-
-    <path d="M256 211 L281 256 L256 301 L231 256 Z"
-          fill="#FFFFFF"
-          stroke="#C6A7FF"
-          stroke-width="2"/>
-
-    <circle cx="256" cy="256" r="6" fill="#FFFFFF"/>
+    <circle cx="256" cy="256" r="55" fill="url(#core)"/>
+    <path d="M256 190 L322 256 L256 322 L190 256 Z"
+          fill="#F5FAFF" stroke="#9AC8FF" stroke-width="4"/>
+    <path d="M256 190 L256 256 L190 256 Z" fill="#C5E4FF"/>
+    <path d="M256 190 L322 256 L256 256 Z" fill="#FFFFFF"/>
+    <path d="M190 256 L256 256 L256 322 Z" fill="#86AFFF"/>
+    <path d="M256 256 L322 256 L256 322 Z" fill="#B5C8FF"/>
+    <circle cx="256" cy="256" r="7" fill="#FFFFFF"/>
 </svg>

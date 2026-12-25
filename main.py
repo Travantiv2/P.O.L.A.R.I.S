@@ -1,10 +1,14 @@
 # Imports
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtCore import QUrl
 from pathlib import Path
 from system_controller import system_controller
 import sys
+
+# Select a style that allows the dashboard's custom control backgrounds.
+QQuickStyle.setStyle("Basic")
 
 # Creates the graphical application
 app = QGuiApplication([])

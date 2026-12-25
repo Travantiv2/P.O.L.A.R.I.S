@@ -5,25 +5,32 @@ RowLayout {
     id: root
 
     property string activePage: "Home"
+    property bool lightTheme: false
     signal pageSelected(string page)
 
-    spacing: 30
+    spacing: 17
 
     Repeater {
-        model: ["Home", "Learning", "Activities", "Routines", "Insights"]
+        model: ["Home", "Learning", "Activities", "Routines", "Scheduling", "Insights", "Settings"]
 
         delegate: ColumnLayout {
             required property string modelData
-            spacing: 6
+            spacing: 5
 
             Text {
                 id: pageLabel
                 text: modelData
-                color: root.activePage === modelData ? "#FFFFFF" : "#B7B5C9"
-                font.pixelSize: 14
+                color: root.activePage === modelData
+                       ? (root.lightTheme ? "#252B4A" : "#FFFFFF")
+                       : (root.lightTheme ? "#59617F" : "#B7B5C9")
+                font.family: "Arial"
+                font.pixelSize: 12
 
                 MouseArea {
+                    id: pageMouseArea
                     anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: root.pageSelected(modelData)
                 }
             }
@@ -32,7 +39,7 @@ RowLayout {
                 width: pageLabel.implicitWidth
                 height: 2
                 color: "#7547E8"
-                opacity: root.activePage === modelData ? 1 : 0
+                opacity: root.activePage === modelData || pageMouseArea.containsMouse ? 1 : 0
             }
         }
     }
