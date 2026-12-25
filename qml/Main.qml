@@ -35,41 +35,17 @@ Text {
     anchors.leftMargin: 34
 }
 
-Rectangle {
-    width: 180
-    height: 180
-
-    radius: 90
-
-    color: "#151426"
-
-    border.color: "#3989F5"
-    border.width: 2
-
-    anchors.centerIn: parent
-}
-
-Rectangle {
-    width: 220
-    height: 220
-
-    radius: 110
-
-    color: "transparent"
-
-    border.color: "#7547E8"
-    border.width: 1
-
-    anchors.centerIn: parent
-}
-
 Text {
-    text: "✦"
+    text: systemController.get_greeting()
 
-    color: "#3989F5"
+    color: "#FFFFFF"
 
-    font.pixelSize: 64
+    font.pixelSize: 24
+    font.bold: true
 
-    anchors.centerIn: parent
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.topMargin: 120
+    anchors.leftMargin: 32
 }
 }
