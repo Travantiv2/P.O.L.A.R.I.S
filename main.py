@@ -1,8 +1,7 @@
 # Imports
 import customtkinter
+from app.interface.app import create_application
 
-app = customtkinter.CTk()
-app.geometry("1000x650")
-app.title("P.O.L.A.R.I.S")
+app = create_application()
 
 app.mainloop()
