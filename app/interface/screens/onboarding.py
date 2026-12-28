@@ -1,4 +1,3 @@
-
 # Imports
 from pathlib import Path
 import json
@@ -30,7 +29,27 @@ TOTAL_STEPS = len(ONBOARDING_SECTIONS)
 
 
 def create_onboarding_screen(polaris, on_complete=None):
-    
+    # Track the current onboarding section
+    current_step = 0
+
+    # Move to the next onboarding section
+    def next_step():
+        nonlocal current_step
+
+        if current_step < TOTAL_STEPS - 1:
+            current_step += 1
+
+            # Update the section title
+            section_title.configure(
+                text=ONBOARDING_SECTIONS[current_step]
+            )
+
+            # Update the progress indicators
+            progress_bar.set((current_step + 1) / TOTAL_STEPS)
+            step_label.configure(
+                text=f"{current_step + 1} OF {TOTAL_STEPS}"
+            )
+
     # Create the onboarding screen background
     frame = customtkinter.CTkFrame(
         polaris,
@@ -55,7 +74,7 @@ def create_onboarding_screen(polaris, on_complete=None):
         text_color="#FFFFFF",
     )
     logo_label.pack(side="left")
-    
+
     # Main content area
     content = customtkinter.CTkFrame(
         frame,
@@ -67,7 +86,27 @@ def create_onboarding_screen(polaris, on_complete=None):
         padx=40,
         pady=20,
     )
-    
+
+    # Section title
+    section_title = customtkinter.CTkLabel(
+        content,
+        text=ONBOARDING_SECTIONS[0],
+        font=("Segoe UI", 30, "bold"),
+        text_color="#FFFFFF",
+    )
+    section_title.pack(pady=(40, 10))
+
+    # Section description
+    section_description = customtkinter.CTkLabel(
+        content,
+        text="Let's get your personal workspace ready.",
+        font=("Segoe UI", 14),
+        text_color="#B7B5C9",
+        wraplength=600,
+        justify="center",
+    )
+    section_description.pack(pady=(0, 20))
+
     # Footer
     footer = customtkinter.CTkFrame(
         frame,
@@ -84,7 +123,20 @@ def create_onboarding_screen(polaris, on_complete=None):
         text_color="#68647A",
     )
     footer_label.pack(side="left")
-    
+
+    # Continue button
+    continue_button = customtkinter.CTkButton(
+        footer,
+        text="Continue",
+        width=130,
+        height=38,
+        fg_color="#7547E8",
+        hover_color="#6038C7",
+        text_color="#FFFFFF",
+        font=("Segoe UI", 13, "bold"),
+    )
+    continue_button.pack(side="right")
+
     # Onboarding progress
     progress_bar = customtkinter.CTkProgressBar(
         header,
@@ -95,7 +147,7 @@ def create_onboarding_screen(polaris, on_complete=None):
     )
     progress_bar.pack(side="right")
     progress_bar.set(0)
-    
+
     # Current onboarding section
     step_label = customtkinter.CTkLabel(
         header,
@@ -104,4 +156,5 @@ def create_onboarding_screen(polaris, on_complete=None):
         text_color="#B7B5C9",
     )
     step_label.pack(side="right", padx=15)
+
     return frame
