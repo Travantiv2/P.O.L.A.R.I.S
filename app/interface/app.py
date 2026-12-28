@@ -11,6 +11,6 @@ def create_application():
     # Configure the window
     polaris.geometry("1000x650")
     polaris.title("P.O.L.A.R.I.S")
-    
+    polaris.configure(fg_color="black")
     # Return the window
     return polaris
