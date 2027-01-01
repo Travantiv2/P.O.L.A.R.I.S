@@ -72,3 +72,4 @@ htmlcov/
 # Build and distribution artifacts
 # ==============================
 *.spec
+constitution.txt
