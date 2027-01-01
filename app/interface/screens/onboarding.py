@@ -8,7 +8,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, available_timezones
 
 import customtkinter
-from PIL import Image, ImageSequence
+
+from assets.reusables.hud import HUD
 
 
 # Project paths
@@ -17,11 +18,10 @@ config_path = project_root / "data" / "user_config.json"
 logo_dir = project_root / "assets" / "branding" / "logo"
 
 # Colors and fonts
-BG, PANEL, LINE = "#05050F", "#0D0C1F", "#2A2350"
-PURPLE, HOVER, CYAN = "#7547E8", "#6038C7", "#7FE3FF"
-WHITE, SOFT, DIM = "#F6F2FF", "#B7B5C9", "#68647A"
+BG, PANEL, LINE = "#03040C", "#080B1C", "#27306A"
+PURPLE, HOVER, CYAN = "#6D3FE0", "#5530B8", "#7FE3FF"
+WHITE, SOFT = "#F6F2FF", "#A9B4DE"
 FONT, MONO = "Segoe UI", "Consolas"
-FOOTER = "\u00a9 P.O.L.A.R.I.S."
 
 # Module registry: the single list to edit when modules change
 MODULES = {
@@ -214,10 +214,7 @@ def create_onboarding_screen(polaris, on_complete=None):
     step = 0
     getters = {}            # reads the inputs on the current step
     jobs = {}               # scheduled callbacks, so they can be cancelled
-    logos = {}              # animation frames, loaded when first needed
-    logo_state = "idle"
-    frame_index = 0
-    busy = False
+    busy = True             # stays locked until the boot sequence ends
 
     # --- Scheduled callbacks and cleanup ---
     closed = False
@@ -237,6 +234,7 @@ def create_onboarding_screen(polaris, on_complete=None):
         if closed:
             return
         closed = True
+        hud.stop()
         for name in list(jobs):
             cancel(name)
         for key, binding in (("<Return>", return_binding), ("<Escape>", escape_binding)):
@@ -246,94 +244,18 @@ def create_onboarding_screen(polaris, on_complete=None):
                 pass  # The window is already closing
 
     # --- Interface helpers ---
-    def label(parent, text="", size=14, color=WHITE, bold=False, font=FONT, **options):
+    def label(parent, text="", size=14, color=WHITE, font=FONT, **options):
         return customtkinter.CTkLabel(
             parent, text=text, text_color=color,
-            font=(font, size, "bold" if bold else "normal"), **options
+            font=(font, size), **options
         )
 
     def box(parent, color="transparent", **options):
         return customtkinter.CTkFrame(parent, fg_color=color, **options)
 
     # --- Layout ---
-    frame = box(polaris, BG, corner_radius=0)
-    frame.place(relx=0, rely=0, relwidth=1, relheight=1)
-
-    # Header
-    header = box(frame)
-    header.pack(fill="x", padx=30, pady=(18, 8))
-    label(header, "P.O.L.A.R.I.S.", 20, bold=True).pack(side="left")
-    label(header, "  //  CALIBRATION", 12, CYAN, font=MONO).pack(side="left")
-    clock = label(header, "", 12, SOFT, font=MONO)
-    clock.pack(side="right")
-
-    progress = customtkinter.CTkProgressBar(frame, height=3, progress_color=CYAN, fg_color=LINE)
-    progress.pack(fill="x", padx=30)
-
-    # Footer is packed before the body so it can never be pushed off screen
-    footer = box(frame)
-    footer.pack(side="bottom", fill="x", padx=30, pady=18)
-    label(footer, FOOTER, 11, DIM).pack(side="left")
-
-    body = box(frame)
-    body.pack(fill="both", expand=True, padx=30, pady=(16, 0))
-
-    # Sidebar with the step tracker
-    sidebar = box(body, PANEL, width=210, border_width=1, border_color=LINE)
-    sidebar.pack(side="left", fill="y", padx=(0, 20))
-    sidebar.pack_propagate(False)
-    logo_label = label(sidebar, "")
-    logo_label.pack(pady=(18, 4))
-    status = label(sidebar, "ONLINE", 11, CYAN, font=MONO)
-    status.pack(pady=(0, 12))
-    step_rows = []
-    for title, _, _ in SECTIONS:
-        row = label(sidebar, "", 12, DIM, font=MONO, anchor="w")
-        row.pack(fill="x", padx=18)
-        step_rows.append(row)
-
-    main = box(body)
-    main.pack(side="left", fill="both", expand=True)
-    title_label = label(main, "", 30, bold=True, anchor="w")
-    title_label.pack(fill="x")
-    speech = label(main, "", 14, CYAN, font=MONO, anchor="nw", justify="left",
-                   height=48, wraplength=640)
-    speech.pack(fill="x", pady=(4, 10))
-    card_holder = None      # replaced on every step, so each one starts at the top
-    card = None
-
-    def new_card():
-        nonlocal card_holder, card
-        if card_holder is not None:
-            card_holder.destroy()
-        card_holder = box(main)
-        card_holder.pack(fill="both", expand=True)
-        card = customtkinter.CTkScrollableFrame(
-            card_holder, fg_color=PANEL, border_width=1, border_color=LINE,
-            scrollbar_button_color=LINE, scrollbar_button_hover_color=PURPLE
-        )
-        card.pack(fill="both", expand=True)
-
-    # --- Animation ---
-    def get_logo(state):
-        if state not in logos:
-            images = []
-            try:
-                with Image.open(logo_dir / f"polaris_{state}.webp") as source:
-                    for picture in ImageSequence.Iterator(source):
-                        small = picture.convert("RGBA").resize((240, 240), Image.Resampling.LANCZOS)
-                        images.append(customtkinter.CTkImage(small, small, size=(120, 120)))
-            except OSError:
-                pass  # The screen still works without the logo
-            logos[state] = images
-        return logos[state]
-
-    def animate_logo():
-        nonlocal frame_index
-        images = get_logo(logo_state)
-        if images:
-            frame_index = (frame_index + 1) % len(images)
-            logo_label.configure(image=images[frame_index])
+    # Live data for the display: clock, operator name and enabled modules
+    def live_info():
         zone = None
         if answers["timezone"]:
             try:
@@ -341,25 +263,40 @@ def create_onboarding_screen(polaris, on_complete=None):
             except (KeyError, ValueError, OSError):
                 pass
         pattern = "%H:%M:%S" if answers["time_format"] == "24-hour" else "%I:%M:%S %p"
-        clock.configure(text=datetime.now(zone).strftime("%a %d %b  " + pattern).upper())
-        schedule("logo", 50, animate_logo)
+        clock = datetime.now(zone).strftime("%a %d %b  " + pattern).upper()
+        current = {**answers, **{key: get() for key, get in getters.items()}}
+        return clock, current["display_name"], [key for key in MODULES if current[key]]
 
-    def set_state(state, text):
-        nonlocal logo_state
-        logo_state = state
-        status.configure(text=text)
+    frame = box(polaris, BG, corner_radius=0)
+    frame.place(relx=0, rely=0, relwidth=1, relheight=1)
+    hud = HUD(frame, logo_dir, [title for title, _, _ in SECTIONS], MODULES, live_info)
+    hud.place(relx=0, rely=0, relwidth=1, relheight=1)
+
+    card_holder = None      # replaced on every step, so each one starts at the top
+    card = None
+
+    def new_card():
+        nonlocal card_holder, card
+        if card_holder is not None:
+            card_holder.destroy()
+        card_holder = box(frame, PANEL, corner_radius=0)
+        card_holder.place(relx=0.318, rely=0.277, relwidth=0.654, relheight=0.585)
+        card = customtkinter.CTkScrollableFrame(
+            card_holder, fg_color=PANEL, corner_radius=0,
+            scrollbar_button_color=LINE, scrollbar_button_hover_color=PURPLE
+        )
+        card.pack(fill="both", expand=True)
 
     # Types the message out while the logo "speaks"
     def say(message, count=0):
         if count == 0:
             cancel("type")
-            set_state("speaking", "SPEAKING")
-        speech.configure(text=message[:count] + "\u258c")
+            hud.show(state="speaking", status="SPEAKING")
         if count < len(message):
+            hud.show(speech=message[:count] + "\u258c")
             schedule("type", 22, say, message, count + 1)
         else:
-            speech.configure(text=message)
-            set_state("idle", "ONLINE")
+            hud.show(speech=message, state="idle", status="ONLINE")
 
     # --- Fields and summary ---
     def add_field(key, kind, text, extra):
@@ -370,7 +307,7 @@ def create_onboarding_screen(polaris, on_complete=None):
         if kind == "switch":
             variable = customtkinter.BooleanVar(value=bool(value))
             customtkinter.CTkSwitch(
-                row, text=text, variable=variable, progress_color=PURPLE,
+                row, text=text, variable=variable, progress_color=CYAN,
                 text_color=WHITE, font=(FONT, 14)
             ).pack(anchor="w")
             getters[key] = variable.get
@@ -381,20 +318,21 @@ def create_onboarding_screen(polaris, on_complete=None):
         if kind == "choice":
             widget = customtkinter.CTkSegmentedButton(
                 row, values=extra, selected_color=PURPLE, selected_hover_color=HOVER,
-                fg_color=LINE, unselected_color=LINE, unselected_hover_color=HOVER
+                fg_color=LINE, unselected_color=LINE, unselected_hover_color=HOVER, corner_radius=0
             )
             widget.set(value if value in extra else extra[0])
             getters[key] = widget.get
         elif kind == "text":
             widget = customtkinter.CTkTextbox(
-                row, height=150, fg_color=BG, border_width=1, border_color=LINE, font=(FONT, 14)
+                row, height=150, fg_color=BG, border_width=1, border_color=LINE, font=(FONT, 14),
+                corner_radius=0
             )
             widget.insert("1.0", value)
             getters[key] = lambda: widget.get("1.0", "end").strip()
         else:
             widget = customtkinter.CTkEntry(
                 row, height=36, fg_color=BG, border_color=LINE, font=(FONT, 14),
-                placeholder_text=extra if kind == "entry" else "HH:MM"
+                corner_radius=0, placeholder_text=extra if kind == "entry" else "HH:MM"
             )
             if value:
                 widget.insert(0, value)
@@ -428,12 +366,7 @@ def create_onboarding_screen(polaris, on_complete=None):
         getters.clear()
         new_card()
 
-        title_label.configure(text=title)
-        progress.set((step + 1) / TOTAL_STEPS)
-        for i, row in enumerate(step_rows):
-            mark = "\u2713" if i < step else "\u25b6" if i == step else "\u00b7"
-            row.configure(text=f"{mark}  {SECTIONS[i][0]}",
-                          text_color=CYAN if i < step else WHITE if i == step else DIM)
+        hud.show(title=title.upper(), step=step)
 
         for field in fields:
             add_field(*field)
@@ -445,7 +378,7 @@ def create_onboarding_screen(polaris, on_complete=None):
             show_summary()
 
         back_button.configure(state="normal" if step else "disabled")
-        next_button.configure(text="Initialize" if step == TOTAL_STEPS - 1 else "Continue")
+        next_button.configure(text="INITIALIZE \u25b6" if step == TOTAL_STEPS - 1 else "CONTINUE \u25b6")
         say(message)
 
     # Stores the inputs, and returns a warning if something is wrong
@@ -504,7 +437,7 @@ def create_onboarding_screen(polaris, on_complete=None):
             back_button.configure(state="disabled")
             next_button.configure(state="disabled")
             say(f"Welcome aboard, {answers['display_name']}. Bringing your systems online...")
-            schedule("think", 1900, set_state, "thinking", "INITIALIZING")
+            schedule("think", 1900, lambda: hud.show(state="thinking", status="INITIALIZING"))
             schedule("done", 3800, finish)
 
     def previous_step(event=None):
@@ -515,20 +448,27 @@ def create_onboarding_screen(polaris, on_complete=None):
             show_step()
 
     next_button = customtkinter.CTkButton(
-        footer, text="Continue", width=140, height=38, fg_color=PURPLE,
-        hover_color=HOVER, font=(FONT, 13, "bold"), command=next_step
+        frame, text="CONTINUE \u25b6", width=160, height=38, corner_radius=0, fg_color=PURPLE,
+        hover_color=HOVER, border_width=1, border_color=CYAN, font=(MONO, 13, "bold"),
+        command=next_step
     )
-    next_button.pack(side="right")
     back_button = customtkinter.CTkButton(
-        footer, text="Back", width=100, height=38, fg_color="transparent", border_width=1,
-        border_color=LINE, hover_color=PANEL, font=(FONT, 13), command=previous_step
+        frame, text="\u25c0 BACK", width=110, height=38, corner_radius=0, fg_color=BG,
+        border_width=1, border_color=LINE, hover_color=PANEL, font=(MONO, 13),
+        command=previous_step
     )
-    back_button.pack(side="right", padx=10)
+
+    # Shows the controls once the boot sequence has finished
+    def online():
+        nonlocal busy
+        busy = False
+        next_button.place(relx=0.982, rely=0.935, anchor="e")
+        back_button.place(relx=0.805, rely=0.935, anchor="e")
+        show_step()
 
     return_binding = polaris.bind("<Return>", next_step, add=True)
     escape_binding = polaris.bind("<Escape>", previous_step, add=True)
 
     frame.bind("<Destroy>", cleanup, add=True)
-    animate_logo()
-    show_step()
+    hud.boot(online)
     return frame
