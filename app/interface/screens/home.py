@@ -4,6 +4,7 @@ import random
 import tkinter
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFilter, ImageSequence, ImageTk
@@ -46,7 +47,9 @@ class Home(tkinter.Canvas):
     def p(self, x, y):
         return x * self.sx, y * self.sy
 
-    def text(self, x, y, value, size, color=WHITE, style="normal", anchor="w", font="Segoe UI", **options):
+    def text(self, x, y, value, size, color=WHITE, style="normal",
+             anchor: Literal["nw", "n", "ne", "w", "center", "e", "sw", "s", "se"] = "w",
+             font="Segoe UI", **options):
         return self.create_text(*self.p(x, y), text=value, fill=color, anchor=anchor,
                                 font=(font, -max(8, int(size * self.s)), style), **options)
 

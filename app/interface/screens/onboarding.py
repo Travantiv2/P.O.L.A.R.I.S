@@ -292,7 +292,10 @@ def create_onboarding_screen(polaris, on_complete=None):
 
     # Each step glides up into place
     def slide(frames):
-        card_holder.place(relx=0.318, rely=0.277 + frames * 0.008, relwidth=0.654, relheight=0.585)
+        holder = card_holder
+        if holder is None:
+            raise RuntimeError("The onboarding card has not been created.")
+        holder.place(relx=0.318, rely=0.277 + frames * 0.008, relwidth=0.654, relheight=0.585)
         if frames:
             schedule("slide", 20, slide, frames - 1)
 
