@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import customtkinter
 
 from app.storage.database import close, connect, initialize_database
+from app.interface.widgets import DatePicker, TimePicker
 from assets.reusables.hud import HUD
 
 
@@ -65,7 +66,7 @@ SECTIONS = [
     ("Welcome", "Systems online. Let's calibrate me to you. This takes about two minutes.", []),
     ("Personal Profile", "First things first. Who am I working with?", [
         ("display_name", "entry", "Display name", "What should I call you?"),
-        ("birthday", "entry", "Birthday (optional)", "YYYY-MM-DD"),
+        ("birthday", "date", "Birthday (optional)", None),
         ("timezone", "zone", "Timezone (blank = this computer)", TIMEZONES),
         ("occupation", "entry", "Occupation (optional)", "Student, developer, designer..."),
         ("time_format", "choice", "Time format", ["12-hour", "24-hour"]),
@@ -81,7 +82,7 @@ SECTIONS = [
     ("Goals", "What are we working toward? One goal per line works well.", [
         ("goals", "text", "Your goals", None),
     ]),
-    ("Scheduling", "Tell me the shape of your day. Times like 7:00 AM or 19:00 both work.", [
+    ("Scheduling", "Tell me the shape of your day. Pick your times below.", [
         ("wake", "time", "Wake up", "07:00"),
         ("sleep", "time", "Wind down", "23:00"),
         ("focus", "choice", "Best focus time", ["Morning", "Afternoon", "Evening", "Night"]),
@@ -287,6 +288,13 @@ def create_onboarding_screen(polaris, on_complete=None):
             scrollbar_button_color=LINE, scrollbar_button_hover_color=PURPLE
         )
         card.pack(fill="both", expand=True)
+        slide(5)
+
+    # Each step glides up into place
+    def slide(frames):
+        card_holder.place(relx=0.318, rely=0.277 + frames * 0.008, relwidth=0.654, relheight=0.585)
+        if frames:
+            schedule("slide", 20, slide, frames - 1)
 
     # Types the message out while the logo "speaks"
     def say(message, count=0, color=CYAN):
@@ -349,6 +357,12 @@ def create_onboarding_screen(polaris, on_complete=None):
             )
             widget.insert("1.0", value)
             getters[key] = lambda: widget.get("1.0", "end").strip()
+        elif kind == "date":
+            widget = DatePicker(row, value)
+            getters[key] = widget.get
+        elif kind == "time":
+            widget = TimePicker(row, value, answers["time_format"] == "12-hour")
+            getters[key] = widget.get
         elif kind == "zone":
             widget = customtkinter.CTkComboBox(
                 row, values=extra, height=36, fg_color=BG, border_color=LINE, button_color=LINE,
@@ -359,8 +373,11 @@ def create_onboarding_screen(polaris, on_complete=None):
         else:
             widget = customtkinter.CTkEntry(
                 row, height=36, fg_color=BG, border_color=LINE, font=(FONT, 14),
-                corner_radius=0, placeholder_text=extra if kind == "entry" else "HH:MM"
+                corner_radius=0, placeholder_text=extra
             )
+            # The box glows while you type in it
+            widget.bind("<FocusIn>", lambda e, w=widget: w.configure(border_color=CYAN))
+            widget.bind("<FocusOut>", lambda e, w=widget: w.configure(border_color=LINE))
             if value:
                 widget.insert(0, value)
             getters[key] = lambda: widget.get().strip()
