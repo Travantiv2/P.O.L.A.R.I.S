@@ -1,7 +1,6 @@
 # Imports
 import json
-import os
-import shutil
+import sqlite3
 import tkinter
 from datetime import date, datetime
 from pathlib import Path
@@ -9,12 +8,13 @@ from zoneinfo import ZoneInfo, available_timezones
 
 import customtkinter
 
+from app.storage.database import close, connect, initialize_database
 from assets.reusables.hud import HUD
 
 
 # Project paths
 project_root = Path(__file__).resolve().parents[3]
-config_path = project_root / "data" / "user_config.json"
+old_config_path = project_root / "data" / "user_config.json"  # only used to pre-fill
 logo_dir = project_root / "assets" / "branding" / "logo"
 
 # Colors and fonts
@@ -22,6 +22,22 @@ BG, PANEL, LINE = "#03040C", "#080B1C", "#27306A"
 PURPLE, HOVER, CYAN = "#6D3FE0", "#5530B8", "#7FE3FF"
 WHITE, SOFT = "#F6F2FF", "#A9B4DE"
 FONT, MONO = "Segoe UI", "Consolas"
+WARN = "#FF7A9C"
+
+TIMEZONES = ["", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
+             "America/Anchorage", "Pacific/Honolulu", "Europe/London", "Europe/Paris",
+             "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"]
+
+MODULE_HINTS = {
+    "scheduling": "Calendar and daily planning",
+    "learning": "Courses and study time",
+    "coding": "Projects and practice",
+    "languages": "Lessons and streaks",
+    "budgeting": "Spending and limits",
+    "fitness": "Workouts and activity",
+    "routines": "Daily habits",
+    "personal_goals": "Long-term targets",
+}
 
 # Module registry: the single list to edit when modules change
 MODULES = {
@@ -35,8 +51,8 @@ MODULES = {
     "personal_goals": "Personal Goals",
 }
 
-# Where each answer lives in the config file
-PROFILE_KEYS = ("display_name", "birthday", "timezone", "occupation", "goals")
+# Answers stored in the profile table, and in preferences as 'group.key'
+PROFILE_KEYS = ("display_name", "birthday", "timezone", "occupation")
 PREFERENCE_GROUPS = {
     "general": ("time_format", "week_start"),
     "assistant": ("tone", "detail", "voice"),
@@ -50,7 +66,7 @@ SECTIONS = [
     ("Personal Profile", "First things first. Who am I working with?", [
         ("display_name", "entry", "Display name", "What should I call you?"),
         ("birthday", "entry", "Birthday (optional)", "YYYY-MM-DD"),
-        ("timezone", "entry", "Timezone (blank uses this computer's)", "America/New_York"),
+        ("timezone", "zone", "Timezone (blank = this computer)", TIMEZONES),
         ("occupation", "entry", "Occupation (optional)", "Student, developer, designer..."),
         ("time_format", "choice", "Time format", ["12-hour", "24-hour"]),
         ("week_start", "choice", "First day of the week", ["Sunday", "Monday", "Saturday"]),
@@ -80,101 +96,82 @@ SECTIONS = [
 TOTAL_STEPS = len(SECTIONS)
 
 
-# --- Configuration ---
-def read_json(path):
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("Config must be a JSON object")
-    return data
-
-
-# Returns (config, damaged). Falls back to the backup if the main file is broken
-def read_config():
-    damaged = False
-    for path in (config_path, config_path.with_suffix(".bak")):
-        try:
-            return read_json(path), damaged
-        except FileNotFoundError:
-            continue
-        except ValueError:
-            damaged = damaged or path == config_path
-    return {}, damaged
-
-
-def load_config():
+# --- Database ---
+# Answers from the earlier JSON version, so nobody has to type them twice
+def old_answers():
     try:
-        return read_config()[0]
-    except OSError:
+        config = json.loads(old_config_path.read_text(encoding="utf-8"))
+        answers = dict(config.get("profile", {}))
+        for group in config.get("preferences", {}).values():
+            answers.update(group)
+        for key, settings in config.get("modules", {}).items():
+            answers[key] = settings.get("enabled", False)
+        return answers
+    except (OSError, ValueError, AttributeError, TypeError):
         return {}
 
 
-def is_onboarding_complete():
-    return load_config().get("onboarding_complete") is True
-
-
-def section_of(data, key):
-    value = data.get(key)
-    return dict(value) if isinstance(value, dict) else {}
-
-
-# Flattens the config into answers (also reads the older all-in-profile layout)
-def answers_from(config):
-    answers = section_of(config, "profile")
-    if "name" in answers:
-        answers.setdefault("display_name", answers["name"])
-    preferences = section_of(config, "preferences")
-    for group in PREFERENCE_GROUPS:
-        answers.update(section_of(preferences, group))
-    for key, settings in section_of(config, "modules").items():
-        if key in MODULES and isinstance(settings, dict):
-            answers[key] = settings.get("enabled", False)
+# Reads whatever is already saved. Database values win over the old JSON file
+def load_answers():
+    answers = old_answers()
+    initialize_database()
+    db = connect()
+    try:
+        profile = db.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        if profile:
+            answers.update({key: profile[key] or "" for key in PROFILE_KEYS})
+        for row in db.execute("SELECT key, value FROM preferences"):
+            answers[row["key"].split(".")[-1]] = json.loads(row["value"])
+        for row in db.execute("SELECT key, enabled FROM modules"):
+            if profile:
+                answers[row["key"]] = bool(row["enabled"])
+        goals = db.execute("SELECT title FROM goals WHERE status = 'active' ORDER BY id").fetchall()
+        if goals:
+            answers["goals"] = "\n".join(row["title"] for row in goals)
+    finally:
+        close(db)
     return answers
 
 
-# Merges the answers in and keeps every setting this screen does not manage
-def build_config(config, answers):
-    profile = section_of(config, "profile")
-    preferences = section_of(config, "preferences")
-    modules = section_of(config, "modules")
-
-    # Remove keys that older versions stored in the profile
-    old_keys = ["name", "activities", "routines", "intelligence", "scheduling"]
-    for key in old_keys + [k for keys in PREFERENCE_GROUPS.values() for k in keys]:
-        profile.pop(key, None)
-
-    profile.update({key: answers[key] for key in PROFILE_KEYS})
-    for group, keys in PREFERENCE_GROUPS.items():
-        preferences[group] = {**section_of(preferences, group),
-                              **{key: answers[key] for key in keys}}
-    for key in MODULES:
-        modules[key] = {**section_of(modules, key), "enabled": bool(answers[key])}
-
-    return {**config, "version": 2, "profile": profile, "preferences": preferences,
-            "modules": modules, "onboarding_complete": True}
-
-
-# Data and the "complete" flag are written together, or not at all
-def save_config(answers):
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    config, damaged = read_config()  # OSError here stops us overwriting unread data
-    data = build_config(config, answers)
-
-    if damaged:
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        shutil.copy2(config_path, config_path.with_suffix(f".{stamp}.corrupt"))
-    elif config_path.exists():
-        shutil.copy2(config_path, config_path.with_suffix(".bak"))
-
-    temp = config_path.with_suffix(".tmp")
+def is_onboarding_complete():
+    initialize_database()
+    db = connect()
     try:
-        with temp.open("w", encoding="utf-8") as file:
-            json.dump(data, file, indent=4)
-            file.flush()
-            os.fsync(file.fileno())
-        os.replace(temp, config_path)
+        row = db.execute("SELECT value FROM preferences WHERE key = 'onboarding.complete'").fetchone()
+        return bool(row) and json.loads(row["value"]) is True
     finally:
-        temp.unlink(missing_ok=True)
-    return data
+        close(db)
+
+
+# One transaction: either everything is saved, or nothing is
+def save_answers(answers):
+    initialize_database()
+    db = connect()
+    try:
+        with db:
+            db.execute(
+                "INSERT INTO profile (id, display_name, birthday, timezone, occupation) "
+                "VALUES (1, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
+                "display_name = excluded.display_name, birthday = excluded.birthday, "
+                "timezone = excluded.timezone, occupation = excluded.occupation",
+                [answers[key] or None for key in ("display_name", "birthday", "timezone", "occupation")],
+            )
+            preferences = {f"{group}.{key}": answers[key]
+                           for group, keys in PREFERENCE_GROUPS.items() for key in keys}
+            preferences["onboarding.complete"] = True
+            db.executemany(
+                "INSERT INTO preferences (key, value) VALUES (?, ?) ON CONFLICT (key) "
+                "DO UPDATE SET value = excluded.value, updated_at = unixepoch()",
+                [(key, json.dumps(value)) for key, value in preferences.items()],
+            )
+            db.executemany("UPDATE modules SET enabled = ? WHERE key = ?",
+                           [(int(answers[key]), key) for key in MODULES])
+            for goal in filter(None, (line.strip() for line in answers["goals"].splitlines())):
+                db.execute(
+                    "INSERT INTO goals (title, module_key) SELECT ?, 'personal_goals' "
+                    "WHERE NOT EXISTS (SELECT 1 FROM goals WHERE title = ?)", (goal, goal))
+    finally:
+        close(db)
 
 
 # --- Time helpers ---
@@ -197,11 +194,15 @@ def show_time(value, time_format):
 
 # --- Onboarding screen ---
 def create_onboarding_screen(polaris, on_complete=None):
-    answers = answers_from(load_config())
-    saved = {}              # the config that was written
+    try:
+        answers = load_answers()
+        load_error = False
+    except (OSError, sqlite3.Error, RuntimeError, ValueError) as error:
+        print(f"Database problem: {error}")
+        answers, load_error = {}, True
     for _, _, fields in SECTIONS:
         for key, kind, _, extra in fields:
-            default = extra[0] if kind == "choice" else extra if kind in ("switch", "time") else ""
+            default = extra[0] if kind in ("choice", "zone") else extra if kind in ("switch", "time") else ""
             if key == "week_start":
                 default = "Monday"
             # Replace missing or wrong-typed values from the file
@@ -273,7 +274,7 @@ def create_onboarding_screen(polaris, on_complete=None):
     hud.place(relx=0, rely=0, relwidth=1, relheight=1)
 
     card_holder = None      # replaced on every step, so each one starts at the top
-    card = None
+    card: customtkinter.CTkScrollableFrame   # created by new_card()
 
     def new_card():
         nonlocal card_holder, card
@@ -288,21 +289,40 @@ def create_onboarding_screen(polaris, on_complete=None):
         card.pack(fill="both", expand=True)
 
     # Types the message out while the logo "speaks"
-    def say(message, count=0):
+    def say(message, count=0, color=CYAN):
         if count == 0:
             cancel("type")
             hud.show(state="speaking", status="SPEAKING")
         if count < len(message):
             hud.show(speech=message[:count] + "\u258c")
-            schedule("type", 22, say, message, count + 1)
+            schedule("type", 18, say, message, count + 1, color)
         else:
             hud.show(speech=message, state="idle", status="ONLINE")
+        if hasattr(hud, "speech_text"):
+            hud.itemconfigure(hud.speech_text, fill=color)
 
     # --- Fields and summary ---
-    def add_field(key, kind, text, extra):
+    def add_field(key, kind, text, extra, position, columns):
         row = box(card)
-        row.pack(fill="x", padx=18, pady=9)
+        row.grid(row=position // columns, column=position % columns, sticky="ew", padx=14, pady=8)
         value = answers[key]
+
+        # Modules are shown as tiles that light up when switched on
+        if key in MODULES:
+            row.configure(fg_color=BG, border_width=1, border_color=LINE, corner_radius=0)
+            variable = customtkinter.BooleanVar(value=bool(value))
+
+            def light():
+                row.configure(border_color=CYAN if variable.get() else LINE)
+
+            customtkinter.CTkSwitch(
+                row, text=text.upper(), variable=variable, command=light,
+                progress_color=CYAN, text_color=WHITE, font=(MONO, 14, "bold")
+            ).pack(anchor="w", padx=12, pady=(8, 0))
+            label(row, MODULE_HINTS.get(key, ""), 12, SOFT).pack(anchor="w", padx=12, pady=(0, 6))
+            light()
+            getters[key] = variable.get
+            return
 
         if kind == "switch":
             variable = customtkinter.BooleanVar(value=bool(value))
@@ -329,6 +349,13 @@ def create_onboarding_screen(polaris, on_complete=None):
             )
             widget.insert("1.0", value)
             getters[key] = lambda: widget.get("1.0", "end").strip()
+        elif kind == "zone":
+            widget = customtkinter.CTkComboBox(
+                row, values=extra, height=36, fg_color=BG, border_color=LINE, button_color=LINE,
+                button_hover_color=PURPLE, corner_radius=0, font=(FONT, 14)
+            )
+            widget.set(value)
+            getters[key] = lambda: widget.get().strip()
         else:
             widget = customtkinter.CTkEntry(
                 row, height=36, fg_color=BG, border_color=LINE, font=(FONT, 14),
@@ -361,6 +388,17 @@ def create_onboarding_screen(polaris, on_complete=None):
             label(row, value, 14, anchor="w", justify="left", wraplength=480).pack(side="left")
 
     # --- Steps and navigation ---
+    # Puts the cursor in the first text box so you can just start typing
+    def focus_first():
+        def find(widget):
+            if isinstance(widget, customtkinter.CTkEntry):
+                return widget
+            return next(filter(None, map(find, widget.winfo_children())), None)
+
+        entry = find(card)
+        if entry:
+            entry.focus_set()
+
     def show_step():
         title, message, fields = SECTIONS[step]
         getters.clear()
@@ -368,8 +406,15 @@ def create_onboarding_screen(polaris, on_complete=None):
 
         hud.show(title=title.upper(), step=step)
 
-        for field in fields:
-            add_field(*field)
+        columns = 2 if title in ("Personal Profile", "Modules") else 1
+        if fields:
+            for column in range(2):
+                card.grid_columnconfigure(column, weight=1 if column < columns else 0)
+        for position, field in enumerate(fields):
+            key, kind, text, extra = field
+            add_field(key, kind, text, extra, position, columns)
+        if title == "Personal Profile":
+            schedule("focus", 100, focus_first)
         if title == "Welcome":
             label(card, "I'll ask about you, your goals and your day.\n"
                         "Press Enter to continue, or Esc to go back.",
@@ -412,7 +457,7 @@ def create_onboarding_screen(polaris, on_complete=None):
         cleanup()
         frame.destroy()
         if on_complete:
-            on_complete(saved)
+            on_complete(answers)
 
     def next_step(event=None):
         nonlocal step, busy
@@ -423,15 +468,16 @@ def create_onboarding_screen(polaris, on_complete=None):
             return
         warning = collect()
         if warning:
-            say(warning)
+            say(warning, color=WARN)
         elif step < TOTAL_STEPS - 1:
             step += 1
             show_step()
         else:
             try:
-                saved.update(save_config(answers))
-            except (OSError, TypeError, ValueError):
-                say("I couldn't save your profile. Check the data folder and try again.")
+                save_answers(answers)
+            except (OSError, sqlite3.Error, RuntimeError, ValueError) as error:
+                print(f"Database problem: {error}")
+                say("I couldn't save your profile. Check the terminal and try again.", color=WARN)
                 return
             busy = True
             back_button.configure(state="disabled")
@@ -465,6 +511,8 @@ def create_onboarding_screen(polaris, on_complete=None):
         next_button.place(relx=0.982, rely=0.935, anchor="e")
         back_button.place(relx=0.805, rely=0.935, anchor="e")
         show_step()
+        if load_error:
+            say("I couldn't read the database. Check the terminal for details.", color=WARN)
 
     return_binding = polaris.bind("<Return>", next_step, add=True)
     escape_binding = polaris.bind("<Escape>", previous_step, add=True)
